@@ -39,9 +39,12 @@ window.APP_CONFIG = {
     }
   ],
 
-  // Sistema recensioni verificate (codice personale + data di sblocco)
+  // Sistema recensioni verificate (Cloudflare Workers + D1 · 0 €/mese, nessuna pausa)
+  // Appena deployato il Worker, incolla qui l'URL (es. "https://training-system-reviews.tuo.workers.dev")
+  reviewsApiUrl: "https://training-system-reviews.rflow02.workers.dev",
+
+  // Fallback locale usato solo finché reviewsApiUrl è vuoto
   reviewsConfig: {
-    // Deve coincidere con la chiave nel tuo generatore locale (generatore-codici-recensione.html)
     secretSalt: "TS345-VERIFY",
     minDaysLabel: "30+ giorni di applicazione"
   },

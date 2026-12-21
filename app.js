@@ -4,6 +4,10 @@
   const CONFIG = window.APP_CONFIG || {};
   const STORAGE_KEY = "coaching_profile_draft_v1";
   const LOCAL_REVIEWS_KEY = "coaching_verified_reviews_v1";
+  const REMOTE_REVIEWS_CACHE_KEY = "coaching_cf_reviews_cache_v1";
+
+  const API_URL = (CONFIG.reviewsApiUrl || "").replace(/\/+$/, "");
+  const HAS_API = Boolean(API_URL);
 
   const state = {
     goal: "Ipertrofia / Massa muscolare",
@@ -24,6 +28,7 @@
   let deferredInstallPrompt = null;
   let activeReviewCode = null;
   let selectedStars = 5;
+  let remoteReviews = null;
 
   // --- Telegram Mini App SDK ---
   function initTelegram() {
@@ -34,13 +39,46 @@
       tg.expand();
       if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("#060608");
       if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#060608");
-    } catch (_) {
-      // Fallback fuori da Telegram
-    }
+    } catch (_) {}
     return tg;
   }
 
-  // --- Verifica codice cliente con Time-Lock (100% offline/statico) ---
+  // --- Client Cloudflare Worker + D1 ---
+  async function loadRemoteReviews() {
+    if (!HAS_API) return;
+
+    try {
+      const cached = localStorage.getItem(REMOTE_REVIEWS_CACHE_KEY);
+      if (cached) {
+        remoteReviews = JSON.parse(cached);
+        renderReviews();
+      }
+    } catch (_) {}
+
+    if (!navigator.onLine) return;
+
+    try {
+      const res = await fetch(`${API_URL}/api/reviews`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && Array.isArray(data.reviews)) {
+        remoteReviews = data.reviews.map((row) => ({
+          author: row.author,
+          duration: row.duration_label,
+          goal: row.goal,
+          rating: row.rating,
+          text: row.body,
+          isSample: false
+        }));
+        try {
+          localStorage.setItem(REMOTE_REVIEWS_CACHE_KEY, JSON.stringify(remoteReviews));
+        } catch (_) {}
+        renderReviews();
+      }
+    } catch (_) {}
+  }
+
+  // --- Verifica codice: Cloudflare server-side (prioritario) o fallback locale ---
   function computeCodeSignature(datePart, salt) {
     const input = `${datePart}:${salt}`;
     let hash = 2166136261;
@@ -51,7 +89,7 @@
     return ((hash >>> 0) % 65536).toString(16).toUpperCase().padStart(4, "0");
   }
 
-  function verifyReviewCode(rawInput) {
+  function verifyReviewCodeLocal(rawInput) {
     const code = (rawInput || "").trim().toUpperCase();
     const match = /^TS-(\d{4})(\d{2})(\d{2})-([0-9A-F]{4})$/.exec(code);
     if (!match) {
@@ -106,6 +144,33 @@
     };
   }
 
+  async function verifyReviewCode(rawInput) {
+    if (!HAS_API) {
+      return verifyReviewCodeLocal(rawInput);
+    }
+
+    if (!navigator.onLine) {
+      return {
+        status: "invalid",
+        message: "Sei offline: connettiti per verificare il codice sul server."
+      };
+    }
+
+    try {
+      const res = await fetch(`${API_URL}/api/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: rawInput })
+      });
+      return await res.json();
+    } catch (_) {
+      return {
+        status: "invalid",
+        message: "Impossibile contattare il server di verifica in questo momento. Riprova tra poco."
+      };
+    }
+  }
+
   // --- Persistenza offline bozza & recensioni locali ---
   function loadDraft() {
     try {
@@ -146,7 +211,12 @@
     const container = document.getElementById("reviewsList");
     container.innerHTML = "";
 
-    const list = [...loadLocalReviews(), ...(CONFIG.reviews || [])];
+    const list = HAS_API
+      ? Array.isArray(remoteReviews)
+        ? remoteReviews
+        : []
+      : [...loadLocalReviews(), ...(CONFIG.reviews || [])];
+
     if (list.length === 0) {
       const empty = document.createElement("article");
       empty.className = "review-card is-sample";
@@ -154,9 +224,9 @@
       empty.innerHTML = `
         <div class="review-top">
           <span class="review-stars">★★★★★</span>
-          <span class="verified-chip">Verifica Time-Lock attiva</span>
+          <span class="verified-chip">${HAS_API ? "Verifica server attiva" : "Verifica Time-Lock attiva"}</span>
         </div>
-        <p class="review-text">Le prime recensioni verificate verranno pubblicate qui non appena i clienti completeranno il periodo minimo di applicazione del programma.</p>
+        <p class="review-text">Le prime recensioni verificate appariranno qui automaticamente non appena i clienti completeranno il periodo minimo di applicazione del programma.</p>
         <div class="review-meta">
           <span class="review-author">Solo feedback verificati</span>
           <span>Nessuna recensione anonima</span>
@@ -184,14 +254,10 @@
       `;
 
       card.querySelector(".review-stars").textContent = stars;
-      card.querySelector(".verified-chip").textContent = rev.isSample
-        ? "Esempio · Verifica attiva"
-        : `Verificata · ${rev.duration || "Cliente"}`;
+      card.querySelector(".verified-chip").textContent = `Verificata · ${rev.duration || "Cliente"}`;
       card.querySelector(".review-text").textContent = `"${rev.text}"`;
       card.querySelector(".review-author").textContent = rev.author;
-      card.querySelector(".review-goal").textContent = rev.isSample
-        ? rev.duration || ""
-        : rev.goal || "Programma 6–12 mesi";
+      card.querySelector(".review-goal").textContent = rev.goal || "Programma 6–12 mesi";
 
       container.appendChild(card);
     });
@@ -218,6 +284,19 @@
 
     if (CONFIG.reviewsConfig && CONFIG.reviewsConfig.minDaysLabel) {
       byId("minDaysLabel").textContent = CONFIG.reviewsConfig.minDaysLabel;
+    }
+
+    const publishBtn = byId("publishReviewBtn");
+    const localBtn = byId("saveLocalReviewBtn");
+    const codeInput = byId("reviewCodeInput");
+    if (HAS_API) {
+      publishBtn.textContent = "Pubblica Recensione Verificata";
+      localBtn.hidden = true;
+      byId("reviewSubmitActions").style.gridTemplateColumns = "1fr";
+      codeInput.placeholder = "Es. TS-9F4A12C8";
+    } else {
+      publishBtn.textContent = "Invia Recensione in DM";
+      localBtn.hidden = false;
     }
 
     const deliverablesEl = byId("deliverablesList");
@@ -524,18 +603,26 @@
     });
   }
 
-  function handleCodeVerification() {
+  async function handleCodeVerification() {
     const input = document.getElementById("reviewCodeInput");
+    const btn = document.getElementById("verifyCodeBtn");
     const resultBox = document.getElementById("verifyResult");
     const form = document.getElementById("reviewSubmitForm");
     const banner = document.getElementById("verifiedBanner");
 
-    const check = verifyReviewCode(input.value);
+    btn.disabled = true;
+    btn.textContent = "Verifica...";
+
+    const check = await verifyReviewCode(input.value);
+
+    btn.disabled = false;
+    btn.textContent = "Verifica";
+
     resultBox.hidden = true;
     resultBox.className = "verify-box";
 
     if (check.status === "unlocked") {
-      activeReviewCode = check.code;
+      activeReviewCode = check.code || input.value.trim().toUpperCase();
       banner.textContent = check.message;
       form.hidden = false;
       return;
@@ -574,6 +661,72 @@
       rating: selectedStars,
       text
     };
+  }
+
+  async function handleReviewSubmit(event) {
+    event.preventDefault();
+    const payload = collectReviewPayload();
+    if (!payload) return;
+
+    const fb = document.getElementById("reviewFormFeedback");
+    const submitBtn = document.getElementById("publishReviewBtn");
+
+    if (HAS_API) {
+      if (!navigator.onLine) {
+        fb.textContent = "Sei offline: connettiti per pubblicare la recensione verificata.";
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Pubblicazione...";
+
+      try {
+        const res = await fetch(`${API_URL}/api/reviews`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.ok) {
+          fb.textContent = (data && data.message) || "Errore durante la pubblicazione.";
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Pubblica Recensione Verificata";
+          return;
+        }
+
+        activeReviewCode = null;
+        document.getElementById("reviewSubmitForm").reset();
+        document.getElementById("reviewSubmitForm").hidden = true;
+        document.getElementById("reviewCodeInput").value = "";
+
+        const resultBox = document.getElementById("verifyResult");
+        resultBox.hidden = false;
+        resultBox.className = "verify-box is-locked";
+        resultBox.textContent = data.message || "Recensione pubblicata per tutti.";
+
+        await loadRemoteReviews();
+      } catch (_) {
+        fb.textContent = "Errore di rete durante la pubblicazione. Riprova.";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Pubblica Recensione Verificata";
+      }
+      return;
+    }
+
+    const dmText = [
+      "RECENSIONE VERIFICATA",
+      `• Codice: ${payload.code}`,
+      `• Nome: ${payload.author}`,
+      `• Durata: ${payload.duration}`,
+      `• Contesto: ${payload.goal}`,
+      `• Valutazione: ${payload.rating}/5`,
+      `• Testo: "${payload.text}"`
+    ].join("\n");
+
+    openTelegramDm(tg, dmText);
+    fb.textContent = "Chat Telegram pronta con la tua recensione verificata.";
   }
 
   // --- Drawer FAQ ---
@@ -628,8 +781,12 @@
   updateOnlineStatus();
   updateStarsUi();
   initPwa();
+  loadRemoteReviews();
 
-  window.addEventListener("online", updateOnlineStatus);
+  window.addEventListener("online", () => {
+    updateOnlineStatus();
+    loadRemoteReviews();
+  });
   window.addEventListener("offline", updateOnlineStatus);
 
   document.querySelectorAll(".chip-grid").forEach((grid) => {
@@ -697,25 +854,7 @@
     updateStarsUi();
   });
 
-  document.getElementById("reviewSubmitForm").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const payload = collectReviewPayload();
-    if (!payload) return;
-
-    const dmText = [
-      "RECENSIONE VERIFICATA",
-      `• Codice: ${payload.code}`,
-      `• Nome: ${payload.author}`,
-      `• Durata: ${payload.duration}`,
-      `• Contesto: ${payload.goal}`,
-      `• Valutazione: ${payload.rating}/5`,
-      `• Testo: "${payload.text}"`
-    ].join("\n");
-
-    openTelegramDm(tg, dmText);
-    document.getElementById("reviewFormFeedback").textContent =
-      "Chat Telegram pronta con la tua recensione verificata.";
-  });
+  document.getElementById("reviewSubmitForm").addEventListener("submit", handleReviewSubmit);
 
   document.getElementById("saveLocalReviewBtn").addEventListener("click", () => {
     const payload = collectReviewPayload();
