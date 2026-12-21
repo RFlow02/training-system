@@ -1,0 +1,18 @@
+{
+  "name": "Training System · Programmazione 6–12 Mesi",
+  "short_name": "Training System",
+  "description": "Programmazione di allenamento personalizzata 6–12 mesi con linee guida e contenuti educativi.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070708",
+  "theme_color": "#070708",
+  "lang": "it",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

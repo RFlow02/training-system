@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#070708" />
+  <meta name="description" content="Programmazione di allenamento personalizzata 6–12 mesi con linee guida e contenuti educativi. Configura il tuo profilo e scrivimi su Telegram." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>TRAINING SYSTEM · Programmazione Individuale</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <!-- Tipografia moderna scultorea (niente serif spigolosi da documento) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
+</head>
+<body>
+  <!-- Sfondo geometrico architettonico con parallasse dinamica -->
+  <div class="arch-bg" aria-hidden="true">
+    <svg class="arch-grid" id="archGrid" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="goldLine" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#D4AF7A" stop-opacity="0.38" />
+          <stop offset="50%" stop-color="#EAD2AD" stop-opacity="0.1" />
+          <stop offset="100%" stop-color="#C8A26B" stop-opacity="0.28" />
+        </linearGradient>
+      </defs>
+      <g stroke="url(#goldLine)" stroke-width="1.1" fill="none">
+        <path d="M-120 760 L480 120 L1020 560 L1560 40" />
+        <path d="M-80 860 L540 190 L1060 630 L1600 130" opacity="0.65" />
+        <path d="M180 -40 L780 540 L1320 120" opacity="0.5" />
+        <path d="M980 -60 L520 460 L920 920" opacity="0.4" />
+        <line x1="0" y1="160" x2="1440" y2="160" opacity="0.18" />
+        <line x1="0" y1="740" x2="1440" y2="740" opacity="0.18" />
+      </g>
+    </svg>
+    <div class="arch-orb" id="archOrb"></div>
+    <div class="arch-glow"></div>
+  </div>
+
+  <!-- Lamina luminosa dorata che attraversa lo schermo durante il cambio pagina -->
+  <div class="transition-veil" id="transitionVeil" aria-hidden="true"></div>
+
+  <div class="viewport-frame">
+    <!-- Linea progresso champagne -->
+    <div class="progress-rail" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- Header fisso -->
+    <header class="topbar">
+      <button type="button" class="brand" id="brandHomeBtn" aria-label="Torna alla prima pagina">
+        <span class="brand-emblem" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none">
+            <path d="M16 2L29 9.5V22.5L16 30L3 22.5V9.5L16 2Z" stroke="#C8A26B" stroke-width="1.35"/>
+            <path d="M16 7L24 11.6V20.4L16 25L8 20.4V11.6L16 7Z" stroke="#E8CFA5" stroke-width="0.95" opacity="0.75"/>
+            <path d="M16 2V30" stroke="#C8A26B" stroke-width="0.95" opacity="0.55"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name" id="brandName">TRAINING SYSTEM</span>
+          <span class="brand-sub" id="brandSub">Programmazione Individuale</span>
+        </span>
+      </button>
+
+      <div class="topbar-actions">
+        <span class="status-pill" id="offlineBadge" hidden>Offline</span>
+        <button class="btn-outline btn-xs" id="installBtn" type="button" hidden>Installa</button>
+        <span class="page-counter" id="pageCounter" aria-live="polite">01 / 06</span>
+      </div>
+    </header>
+
+    <!-- Stage multi-pagina con profondità 3D -->
+    <main class="stage" id="pageStage" aria-live="polite">
+
+      <!-- PAGINA 01 · MANIFESTO / HERO -->
+      <section class="page is-active" data-page="0" aria-label="Presentazione">
+        <div class="page-inner page-center">
+          <div class="content-wrap hero-wrap">
+            <div class="kicker-row reveal" style="--d: 1">
+              <span class="kicker-line"></span>
+              <span class="kicker">BESPOKE PROGRAMMING</span>
+              <span class="kicker-line"></span>
+            </div>
+
+            <h1 class="display-title reveal" style="--d: 2" id="offerHeadline">
+              Un programma costruito su di te, pensato per durare un anno.
+            </h1>
+
+            <p class="hero-copy reveal" style="--d: 3" id="offerSubheadline"></p>
+
+            <div class="luxury-metrics reveal" style="--d: 4">
+              <div class="metric-cell">
+                <span class="metric-label">Investimento</span>
+                <span class="metric-value" id="offerPrice">40 €</span>
+              </div>
+              <div class="metric-divider" aria-hidden="true"></div>
+              <div class="metric-cell">
+                <span class="metric-label">Orizzonte</span>
+                <span class="metric-value" id="offerHorizon">6–12 mesi</span>
+              </div>
+              <div class="metric-divider" aria-hidden="true"></div>
+              <div class="metric-cell">
+                <span class="metric-label">Formula</span>
+                <span class="metric-value">Una Tantum</span>
+              </div>
+            </div>
+
+            <div class="hero-actions reveal" style="--d: 5">
+              <button type="button" class="btn-gold" data-goto="4">
+                <span>Configura il Profilo</span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="btn-outline" data-goto="1">
+                <span>Scopri l'Architettura</span>
+              </button>
+            </div>
+
+            <button type="button" class="text-cta reveal" style="--d: 6" id="quickDmBtn">
+              Oppure scrivimi direttamente in DM su Telegram →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGINA 02 · ARCHITETTURA DEL PROGRAMMA -->
+      <section class="page" data-page="1" aria-label="Cosa include il programma">
+        <div class="page-inner page-center">
+          <div class="content-wrap">
+            <div class="section-header reveal" style="--d: 1">
+              <span class="section-index">02 · ARCHITETTURA</span>
+              <h2 class="section-title">Tre pilastri, zero riempitivi.</h2>
+              <p class="section-lead">Ogni elemento è pensato per farti progredire con metodo e renderti autonomo nel tempo.</p>
+            </div>
+
+            <div class="pillars-grid reveal" style="--d: 2" id="deliverablesList"></div>
+
+            <div class="inline-nav reveal" style="--d: 3">
+              <button type="button" class="btn-outline" data-goto="2">
+                <span>Vedi come si attiva</span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGINA 03 · IL PROCESSO -->
+      <section class="page" data-page="2" aria-label="Come funziona">
+        <div class="page-inner page-center">
+          <div class="content-wrap">
+            <div class="section-header reveal" style="--d: 1">
+              <span class="section-index">03 · IL METODO</span>
+              <h2 class="section-title">Dal profilo al piano in tre passaggi.</h2>
+              <p class="section-lead">Nessun abbonamento ricorrente, nessuna trafila inutile. Solo dati chiari e lavoro mirato.</p>
+            </div>
+
+            <ol class="timeline">
+              <li class="timeline-item reveal" style="--d: 2">
+                <span class="timeline-num">01</span>
+                <div class="timeline-body">
+                  <h3>Imposti il tuo profilo</h3>
+                  <p>Selezioni obiettivo, esperienza, frequenza settimanale e attrezzatura disponibile in meno di un minuto.</p>
+                </div>
+              </li>
+              <li class="timeline-item reveal" style="--d: 3">
+                <span class="timeline-num">02</span>
+                <div class="timeline-body">
+                  <h3>Accesso diretto nei miei DM</h3>
+                  <p>L'app compone un riepilogo ordinato pronto per Telegram: mi scrivi già profilato, così partiamo subito nel merito.</p>
+                </div>
+              </li>
+              <li class="timeline-item reveal" style="--d: 4">
+                <span class="timeline-num">03</span>
+                <div class="timeline-body">
+                  <h3>Costruzione del programma 6–12 mesi</h3>
+                  <p>Definiamo gli ultimi dettagli in chat e realizzo la tua programmazione individuale con linee guida e materiale educativo.</p>
+                </div>
+              </li>
+            </ol>
+
+            <div class="inline-nav reveal" style="--d: 5">
+              <button type="button" class="btn-outline" data-goto="3">
+                <span>Vedi le Recensioni Verificate</span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGINA 04 · RECENSIONI VERIFICATE CON TIME-LOCK -->
+      <section class="page" data-page="3" aria-label="Recensioni verificate">
+        <div class="page-inner page-center">
+          <div class="content-wrap">
+            <div class="section-header reveal" style="--d: 1">
+              <span class="section-index">04 · FEEDBACK VERIFICATI</span>
+              <h2 class="section-title">Solo recensioni reali, solo dopo i fatti.</h2>
+              <p class="section-lead">
+                Nessuno può scrivere a caso: l'invio si sblocca solo con il codice consegnato col programma e solo dopo <strong class="gold-strong" id="minDaysLabel">30+ giorni di applicazione</strong>.
+              </p>
+            </div>
+
+            <div class="reviews-grid reveal" style="--d: 2" id="reviewsList"></div>
+
+            <div class="review-gate-bar reveal" style="--d: 3">
+              <div class="review-gate-info">
+                <span class="gate-dot" aria-hidden="true"></span>
+                <span>Hai già ricevuto un programma e completato il periodo minimo?</span>
+              </div>
+              <div class="review-gate-actions">
+                <button type="button" class="btn-outline" id="openReviewBtn">
+                  <span>Lascia una Recensione</span>
+                </button>
+                <button type="button" class="btn-gold" data-goto="4">
+                  <span>Configura il Profilo</span>
+                  <span class="btn-arrow" aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGINA 05 · CONFIGURATORE PROFILO ATLETA -->
+      <section class="page" data-page="4" aria-label="Configura il tuo profilo">
+        <div class="page-inner">
+          <div class="content-wrap builder-wrap">
+            <div class="section-header compact reveal" style="--d: 1">
+              <span class="section-index">05 · PROFILO ATLETA</span>
+              <h2 class="section-title">Definisci i tuoi parametri.</h2>
+            </div>
+
+            <form id="profileForm" class="luxury-form reveal" style="--d: 2" novalidate>
+              <fieldset class="field-group">
+                <legend>Obiettivo Principale</legend>
+                <div class="chip-grid" data-field="goal">
+                  <button type="button" class="chip" data-value="Ipertrofia / Massa muscolare">Ipertrofia</button>
+                  <button type="button" class="chip" data-value="Forza">Forza</button>
+                  <button type="button" class="chip" data-value="Ricomposizione / Dimagrimento">Ricomposizione</button>
+                  <button type="button" class="chip" data-value="Performance / Condizionamento">Performance</button>
+                  <button type="button" class="chip" data-value="Calisthenics / Corpo libero">Calisthenics</button>
+                </div>
+              </fieldset>
+
+              <fieldset class="field-group">
+                <legend>Livello di Esperienza</legend>
+                <div class="chip-grid" data-field="level">
+                  <button type="button" class="chip" data-value="Principiante (0–1 anno)">Principiante</button>
+                  <button type="button" class="chip" data-value="Intermedio (1–3 anni)">Intermedio</button>
+                  <button type="button" class="chip" data-value="Avanzato (3+ anni)">Avanzato</button>
+                  <button type="button" class="chip" data-value="Riprendo dopo uno stop">Riprendo dopo stop</button>
+                </div>
+              </fieldset>
+
+              <div class="form-two-col">
+                <fieldset class="field-group">
+                  <legend>Frequenza</legend>
+                  <div class="chip-grid" data-field="days">
+                    <button type="button" class="chip" data-value="2 giorni/settimana">2 gg</button>
+                    <button type="button" class="chip" data-value="3 giorni/settimana">3 gg</button>
+                    <button type="button" class="chip" data-value="4 giorni/settimana">4 gg</button>
+                    <button type="button" class="chip" data-value="5+ giorni/settimana">5+ gg</button>
+                  </div>
+                </fieldset>
+
+                <fieldset class="field-group">
+                  <legend>Orizzonte</legend>
+                  <div class="chip-grid" data-field="horizon">
+                    <button type="button" class="chip" data-value="6 mesi">6 mesi</button>
+                    <button type="button" class="chip" data-value="9–12 mesi">9–12 mesi</button>
+                    <button type="button" class="chip" data-value="Da valutare insieme">Valutiamo insieme</button>
+                  </div>
+                </fieldset>
+              </div>
+
+              <fieldset class="field-group">
+                <legend>Ambiente & Attrezzatura</legend>
+                <div class="chip-grid" data-field="equipment">
+                  <button type="button" class="chip" data-value="Palestra completa">Palestra</button>
+                  <button type="button" class="chip" data-value="Home Gym (bilanciere/manubri/rack)">Home Gym</button>
+                  <button type="button" class="chip" data-value="Attrezzatura minima (manubri/elastici)">Attrezzatura minima</button>
+                  <button type="button" class="chip" data-value="Corpo libero / Sbarra">Corpo libero</button>
+                </div>
+              </fieldset>
+
+              <div class="field-group">
+                <label for="notesInput">Note o limiti particolari <span class="muted">(opzionale)</span></label>
+                <textarea
+                  id="notesInput"
+                  rows="2"
+                  maxlength="300"
+                  placeholder="Es. fastidi articolari, gruppi prioritari, durata massima seduta..."
+                ></textarea>
+              </div>
+
+              <div class="builder-footer">
+                <button type="button" class="btn-link" id="resetBtn">Reimposta</button>
+                <button type="button" class="btn-gold" data-goto="5">
+                  <span>Vai al Riepilogo & DM</span>
+                  <span class="btn-arrow" aria-hidden="true">→</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGINA 06 · RIEPILOGO DM + FAQ -->
+      <section class="page" data-page="5" aria-label="Invio in DM e domande frequenti">
+        <div class="page-inner page-center">
+          <div class="content-wrap final-wrap">
+            <div class="section-header compact reveal" style="--d: 1">
+              <span class="section-index">06 · ACCESSO DIRETTO</span>
+              <h2 class="section-title">Il tuo riepilogo è pronto.</h2>
+              <p class="section-lead">Invia direttamente nei miei DM su Telegram oppure copia il testo per dopo.</p>
+            </div>
+
+            <div class="dossier-card reveal" style="--d: 2">
+              <div class="dossier-head">
+                <span>BRIEF ATLETA · @<span id="handleLabel">Doodoo345</span></span>
+                <button type="button" class="btn-link" data-goto="4">Modifica</button>
+              </div>
+              <pre id="messagePreview" class="dossier-text"></pre>
+            </div>
+
+            <div class="final-actions reveal" style="--d: 3">
+              <button type="button" class="btn-gold btn-full" id="sendDmBtn">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M21.5 3.5L2.8 10.7C1.5 11.2 1.5 12 2.6 12.3L7.4 13.8L18.5 6.8C19 6.5 19.5 6.7 19.1 7L10.1 15.1L9.8 19.9C10.3 19.9 10.5 19.7 10.8 19.4L13.1 17.2L17.9 20.7C18.8 21.2 19.4 20.9 19.6 19.9L22.8 4.8C23.1 3.6 22.3 3.1 21.5 3.5Z" fill="currentColor"/>
+                </svg>
+                <span>Invia in DM su Telegram</span>
+              </button>
+              <button type="button" class="btn-outline btn-full" id="copyBtn">
+                Copia Riepilogo
+              </button>
+            </div>
+
+            <p class="status-feedback" id="statusFeedback" role="status" aria-live="polite"></p>
+
+            <div class="faq-trigger-row reveal" style="--d: 4">
+              <button type="button" class="faq-drawer-btn" id="openFaqBtn">
+                <span>Domande Frequenti</span>
+                <span class="faq-count" id="faqCount">04</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Barra di navigazione inferiore -->
+    <footer class="bottom-nav" aria-label="Navigazione pagine">
+      <button type="button" class="nav-arrow" id="prevBtn" aria-label="Pagina precedente">
+        <span aria-hidden="true">↑</span>
+        <span class="nav-arrow-label">Indietro</span>
+      </button>
+
+      <div class="page-dots" role="tablist" aria-label="Sezioni">
+        <button type="button" class="page-dot is-active" data-goto="0" role="tab" aria-selected="true" aria-label="Pagina 1: Presentazione">01</button>
+        <button type="button" class="page-dot" data-goto="1" role="tab" aria-selected="false" aria-label="Pagina 2: Architettura">02</button>
+        <button type="button" class="page-dot" data-goto="2" role="tab" aria-selected="false" aria-label="Pagina 3: Il Metodo">03</button>
+        <button type="button" class="page-dot" data-goto="3" role="tab" aria-selected="false" aria-label="Pagina 4: Recensioni">04</button>
+        <button type="button" class="page-dot" data-goto="4" role="tab" aria-selected="false" aria-label="Pagina 5: Profilo">05</button>
+        <button type="button" class="page-dot" data-goto="5" role="tab" aria-selected="false" aria-label="Pagina 6: Invio DM">06</button>
+      </div>
+
+      <button type="button" class="nav-arrow" id="nextBtn" aria-label="Pagina successiva">
+        <span class="nav-arrow-label">Avanti</span>
+        <span aria-hidden="true">↓</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Drawer Modale: Lascia una Recensione Verificata (Time-Lock) -->
+  <div class="drawer-backdrop" id="reviewDrawer" hidden>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="reviewDrawerTitle">
+      <div class="drawer-head">
+        <div>
+          <span class="section-index">ACCESSO PROTETTO · TIME-LOCK</span>
+          <h3 id="reviewDrawerTitle">Invia una recensione verificata</h3>
+        </div>
+        <button type="button" class="drawer-close" id="closeReviewBtn" aria-label="Chiudi">✕</button>
+      </div>
+
+      <!-- Step 1: Verifica codice cliente -->
+      <div id="reviewVerifyStep">
+        <p class="drawer-desc">
+          Inserisci il <strong>Codice Programma</strong> ricevuto alla consegna. Il sistema controlla sia l'autenticità sia che sia trascorso il periodo minimo di allenamento prima di sbloccare il modulo.
+        </p>
+
+        <div class="code-input-row">
+          <input
+            type="text"
+            id="reviewCodeInput"
+            class="luxury-input"
+            placeholder="Es. TS-20261201-XXXX"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" class="btn-gold" id="verifyCodeBtn">Verifica</button>
+        </div>
+
+        <div class="verify-box" id="verifyResult" hidden></div>
+      </div>
+
+      <!-- Step 2: Form recensione (visibile SOLO dopo verifica + sblocco temporale) -->
+      <form id="reviewSubmitForm" hidden novalidate>
+        <div class="verified-banner" id="verifiedBanner"></div>
+
+        <div class="form-two-col">
+          <div class="field-group">
+            <label for="revAuthor">Nome o iniziali</label>
+            <input type="text" id="revAuthor" class="luxury-input" maxlength="40" placeholder="Es. Marco R." required />
+          </div>
+          <div class="field-group">
+            <label for="revWeeks">Da quanto lo segui?</label>
+            <input type="text" id="revWeeks" class="luxury-input" maxlength="32" placeholder="Es. 8 settimane" required />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="revGoal">Obiettivo / contesto <span class="muted">(opzionale)</span></label>
+          <input type="text" id="revGoal" class="luxury-input" maxlength="45" placeholder="Es. Ipertrofia · 4 gg/sett" />
+        </div>
+
+        <div class="field-group">
+          <label>Valutazione</label>
+          <div class="star-picker" id="starPicker" role="radiogroup" aria-label="Valutazione da 1 a 5 stelle">
+            <button type="button" class="star-btn is-on" data-stars="1" aria-label="1 stella">★</button>
+            <button type="button" class="star-btn is-on" data-stars="2" aria-label="2 stelle">★</button>
+            <button type="button" class="star-btn is-on" data-stars="3" aria-label="3 stelle">★</button>
+            <button type="button" class="star-btn is-on" data-stars="4" aria-label="4 stelle">★</button>
+            <button type="button" class="star-btn is-on" data-stars="5" aria-label="5 stelle">★</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="revText">La tua esperienza reale</label>
+          <textarea id="revText" rows="3" maxlength="400" placeholder="Com'è cambiato il tuo allenamento? Cosa hai apprezzato di più?"></textarea>
+        </div>
+
+        <div class="final-actions" id="reviewSubmitActions">
+          <button type="submit" class="btn-gold btn-full" id="publishReviewBtn">Invia Recensione in DM</button>
+          <button type="button" class="btn-outline btn-full" id="saveLocalReviewBtn">Anteprima Locale</button>
+        </div>
+        <p class="status-feedback" id="reviewFormFeedback" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Drawer elegante per le FAQ -->
+  <div class="drawer-backdrop" id="faqDrawer" hidden>
+    <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="faqDrawerTitle">
+      <div class="drawer-head">
+        <div>
+          <span class="section-index">CHIARIMENTI</span>
+          <h3 id="faqDrawerTitle">Domande Frequenti</h3>
+        </div>
+        <button type="button" class="drawer-close" id="closeFaqBtn" aria-label="Chiudi domande frequenti">✕</button>
+      </div>
+      <div class="faq-list" id="faqList"></div>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
