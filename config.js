@@ -4,25 +4,21 @@ window.APP_CONFIG = {
   telegramUsername: "Doodoo345",
 
   // Nome o brand mostrato in testa all'app
-  brandName: "TRAINING SYSTEM",
-  brandSub: "Programmazione Individuale",
+  brandName: "Training System",
 
   // Offerta principale
   offer: {
     price: "40 €",
-    priceNote: "Una tantum · Nessun abbonamento",
-    horizon: "6–12 mesi",
-    headline: "Un programma costruito su di te, pensato per durare un anno.",
+    headline: "Il tuo programma di palestra, scritto su di te.",
     subheadline:
-      "Niente schede riciclate né abbonamenti mensili gonfiati. Una programmazione strutturata su misura per 6–12 mesi, con linee guida pratiche e contenuti educativi per farti progredire con metodo."
+      "Lo preparo io sui dati che mi mandi. Dura 6–12 mesi e lo paghi una volta sola: 40 €."
   },
 
-  // Chi sei: mostrato in cima alla pagina 02 (per nasconderlo: about: null)
+  // Chi sei: foto in apertura e testo subito sotto
   about: {
     photo: "./foto.jpg",
     photoAlt: "Flavio in palestra, allo specchio",
     title: "Chi ti scrive il programma",
-    facts: ["6 anni di allenamento", "3 persone seguite", "Chat inclusa per 30 giorni"],
     text:
       "Sono Flavio, mi alleno da 6 anni e finora ho seguito 3 persone. Il programma lo costruisco io sui dati che mi mandi, e ti spiego il perché di ogni scelta, così impari a gestirti da solo.",
     note: "Non sono un medico né un fisioterapista: se hai un infortunio o una patologia, senti prima loro."
@@ -31,19 +27,16 @@ window.APP_CONFIG = {
   // Cosa include l'offerta
   deliverables: [
     {
-      tag: "01",
       title: "Programmazione 6–12 mesi su misura",
       description:
         "Costruita su livello reale, giorni a disposizione, attrezzatura e punti carenti. Progressioni pianificate sul medio-lungo periodo, non una scheda da buttare dopo 4 settimane."
     },
     {
-      tag: "02",
       title: "Linee guida operative",
       description:
         "Indicazioni chiare su gestione dei carichi, intensità, volume, recuperi e quando fare scarico o adattare una seduta se cambia la tua settimana."
     },
     {
-      tag: "03",
       title: "Contenuti educativi inclusi",
       description:
         "I principi dietro ogni scelta del programma: così capisci cosa stai facendo, eviti errori comuni e impari a gestire il tuo allenamento con autonomia."
@@ -51,18 +44,8 @@ window.APP_CONFIG = {
   ],
 
   // Sistema recensioni verificate (Cloudflare Workers + D1 · 0 €/mese, nessuna pausa)
-  // Appena deployato il Worker, incolla qui l'URL (es. "https://training-system-reviews.tuo.workers.dev")
+  // Le recensioni pubblicate arrivano da questo indirizzo
   reviewsApiUrl: "https://training-system-reviews.rflow02.workers.dev",
-
-  // Fallback locale usato solo finché reviewsApiUrl è vuoto
-  reviewsConfig: {
-    secretSalt: "TS345-VERIFY",
-    minDaysLabel: "30+ giorni di applicazione"
-  },
-
-  // Quando un cliente ti manda una recensione verificata in DM, incollala qui come oggetto:
-  // { author: "Marco R.", goal: "Ipertrofia · 4 gg/sett", duration: "Dopo 10 settimane", rating: 5, text: "..." }
-  reviews: [],
 
   // Domande frequenti
   faqs: [

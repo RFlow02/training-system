@@ -2,960 +2,400 @@
   "use strict";
 
   const CONFIG = window.APP_CONFIG || {};
-  const STORAGE_KEY = "coaching_profile_draft_v2";
-  const LOCAL_REVIEWS_KEY = "coaching_verified_reviews_v1";
-  const REMOTE_REVIEWS_CACHE_KEY = "coaching_cf_reviews_cache_v1";
-
+  const OFFER = CONFIG.offer || {};
   const API_URL = (CONFIG.reviewsApiUrl || "").replace(/\/+$/, "");
-  const HAS_API = Boolean(API_URL);
+  const USER = (CONFIG.telegramUsername || "").replace(/^@/, "").trim();
+  const DRAFT_KEY = "coaching_profile_draft_v2";
+  const REVIEWS_KEY = "coaching_cf_reviews_cache_v1";
+  const $ = (id) => document.getElementById(id);
 
-  const state = {
-    goal: "",
-    level: "",
-    days: "",
-    horizon: "",
-    equipment: "",
-    notes: ""
-  };
-
-  // Campi da scegliere prima di inviare il profilo (nell'ordine in cui appaiono)
-  const REQUIRED_FIELDS = [
-    ["goal", "Obiettivo"],
-    ["level", "Livello"],
-    ["days", "Frequenza"],
-    ["horizon", "Orizzonte"],
-    ["equipment", "Ambiente"]
+  // Ogni domanda è un disco. [valore nel messaggio, testo del pulsante, testo sul disco]
+  const FIELDS = [
+    { key: "goal", label: "Obiettivo", ask: "Cosa vuoi ottenere?", color: "var(--red)", text: "#fff", h: 122, options: [
+      ["Ipertrofia / Massa muscolare", "Più muscoli", "Muscoli"],
+      ["Forza", "Più forza", "Forza"],
+      ["Ricomposizione / Dimagrimento", "Perdere grasso", "Dimagrire"],
+      ["Performance / Condizionamento", "Più resistenza", "Resistenza"],
+      ["Calisthenics / Corpo libero", "Calisthenics", "Calisthenics"] ] },
+    { key: "level", label: "Livello", ask: "Da quanto ti alleni?", color: "var(--blue)", text: "#fff", h: 122, options: [
+      ["Principiante (0–1 anno)", "Meno di un anno", "Inizio"],
+      ["Intermedio (1–3 anni)", "Da 1 a 3 anni", "1–3 anni"],
+      ["Avanzato (3+ anni)", "Più di 3 anni", "3+ anni"],
+      ["Riprendo dopo uno stop", "Riprendo dopo uno stop", "Riprendo"] ] },
+    { key: "days", label: "Frequenza", ask: "Quanti giorni a settimana?", color: "var(--yellow)", text: "#141a0d", h: 108, options: [
+      ["2 giorni/settimana", "2", "2 giorni"],
+      ["3 giorni/settimana", "3", "3 giorni"],
+      ["4 giorni/settimana", "4", "4 giorni"],
+      ["5+ giorni/settimana", "5 o più", "5+ giorni"] ] },
+    { key: "horizon", label: "Durata", ask: "Per quanto tempo?", color: "var(--green)", text: "#fff", h: 96, options: [
+      ["6 mesi", "6 mesi", "6 mesi"],
+      ["9–12 mesi", "Da 9 a 12 mesi", "9–12 mesi"],
+      ["Da valutare insieme", "Lo decidiamo insieme", "Insieme"] ] },
+    { key: "equipment", label: "Dove", ask: "Dove ti alleni?", color: "#141a0d", text: "#fff", h: 84, options: [
+      ["Palestra completa", "In palestra", "Palestra"],
+      ["Home Gym (bilanciere/manubri/rack)", "A casa, con bilanciere e rack", "Casa"],
+      ["Attrezzatura minima (manubri/elastici)", "A casa, con manubri o elastici", "Manubri"],
+      ["Corpo libero / Sbarra", "Corpo libero e sbarra", "Libero"] ] }
   ];
 
-  const pages = Array.from(document.querySelectorAll(".page"));
-  const dots = Array.from(document.querySelectorAll(".page-dot"));
-  const totalPages = pages.length;
+  const state = { goal: "", level: "", days: "", horizon: "", equipment: "", notes: "" };
+  let reviewCode = null;
+  let stars = 5;
 
-  let currentPage = 0;
-  let isAnimating = false;
-  let wheelLockedUntil = 0;
-  let deferredInstallPrompt = null;
-  let activeReviewCode = null;
-  let selectedStars = 5;
-  let remoteReviews = null;
-
-  // --- Telegram Mini App SDK ---
+  /* Telegram */
+  const tg = (window.Telegram && window.Telegram.WebApp) || null;
   function initTelegram() {
-    const tg = window.Telegram && window.Telegram.WebApp;
-    if (!tg) return null;
+    if (!tg) return;
     try {
       tg.ready();
       tg.expand();
-      // Evita che lo scorrimento verticale tra le pagine chiuda la Mini App (Bot API 7.7+)
-      if (
-        typeof tg.isVersionAtLeast === "function" &&
-        tg.isVersionAtLeast("7.7") &&
-        typeof tg.disableVerticalSwipes === "function"
-      ) {
-        tg.disableVerticalSwipes();
-      }
-      if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("#060608");
-      if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#060608");
-    } catch (_) {}
-    return tg;
-  }
-
-  // --- Client Cloudflare Worker + D1 ---
-  async function loadRemoteReviews() {
-    if (!HAS_API) return;
-
-    try {
-      const cached = localStorage.getItem(REMOTE_REVIEWS_CACHE_KEY);
-      if (cached) {
-        remoteReviews = JSON.parse(cached);
-        renderReviews();
-      }
-    } catch (_) {}
-
-    if (!navigator.onLine) return;
-
-    try {
-      const res = await fetch(`${API_URL}/api/reviews`);
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data && Array.isArray(data.reviews)) {
-        remoteReviews = data.reviews.map((row) => ({
-          author: row.author,
-          duration: row.duration_label,
-          goal: row.goal,
-          rating: row.rating,
-          text: row.body,
-          isSample: false
-        }));
-        try {
-          localStorage.setItem(REMOTE_REVIEWS_CACHE_KEY, JSON.stringify(remoteReviews));
-        } catch (_) {}
-        renderReviews();
-      }
+      // Evita che scorrere verso il basso chiuda la Mini App (Bot API 7.7+)
+      if (tg.isVersionAtLeast && tg.isVersionAtLeast("7.7") && tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+      if (tg.setHeaderColor) tg.setHeaderColor("#c6d872");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#c6d872");
     } catch (_) {}
   }
-
-  // --- Verifica codice: Cloudflare server-side (prioritario) o fallback locale ---
-  function computeCodeSignature(datePart, salt) {
-    const input = `${datePart}:${salt}`;
-    let hash = 2166136261;
-    for (let i = 0; i < input.length; i++) {
-      hash ^= input.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    return ((hash >>> 0) % 65536).toString(16).toUpperCase().padStart(4, "0");
+  const inTelegram = () => Boolean(tg && tg.initData && tg.openTelegramLink);
+  const dmUrl = (text) => `https://t.me/${USER}?text=${encodeURIComponent(text)}`;
+  function openDm(event, url) {
+    if (!inTelegram()) return; // fuori da Telegram basta il link normale
+    event.preventDefault();
+    tg.openTelegramLink(url);
   }
 
-  function verifyReviewCodeLocal(rawInput) {
-    const code = (rawInput || "").trim().toUpperCase();
-    const match = /^TS-(\d{4})(\d{2})(\d{2})-([0-9A-F]{4})$/.exec(code);
-    if (!match) {
-      return {
-        status: "invalid",
-        message: "Formato codice non valido. Usa il codice ricevuto col programma (es. TS-AAAAMMGG-XXXX)."
-      };
-    }
-
-    const [, yearStr, monthStr, dayStr, sig] = match;
-    const datePart = `${yearStr}${monthStr}${dayStr}`;
-    const salt = (CONFIG.reviewsConfig && CONFIG.reviewsConfig.secretSalt) || "TS345-VERIFY";
-    if (sig !== computeCodeSignature(datePart, salt)) {
-      return {
-        status: "invalid",
-        message: "Codice non riconosciuto. L'invio delle recensioni è riservato esclusivamente a chi ha ricevuto un programma."
-      };
-    }
-
-    const year = Number(yearStr);
-    const month = Number(monthStr);
-    const day = Number(dayStr);
-    const unlockDate = new Date(year, month - 1, day, 0, 0, 0, 0);
-    if (
-      unlockDate.getFullYear() !== year ||
-      unlockDate.getMonth() !== month - 1 ||
-      unlockDate.getDate() !== day
-    ) {
-      return { status: "invalid", message: "Data nel codice non valida." };
-    }
-
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const diffMs = unlockDate.getTime() - today.getTime();
-    const formattedDate = `${dayStr}/${monthStr}/${yearStr}`;
-
-    if (diffMs > 0) {
-      const daysLeft = Math.ceil(diffMs / 86400000);
-      return {
-        status: "locked",
-        daysLeft,
-        formattedDate,
-        message: `Codice autentico, ma il periodo minimo non è ancora trascorso. Potrai lasciare la recensione tra ${daysLeft} ${daysLeft === 1 ? "giorno" : "giorni"} (dal ${formattedDate}).`
-      };
-    }
-
-    return {
-      status: "unlocked",
-      code,
-      formattedDate,
-      message: `Codice verificato (sbloccato dal ${formattedDate}). Ora puoi inviare la tua recensione reale.`
-    };
-  }
-
-  async function verifyReviewCode(rawInput) {
-    if (!HAS_API) {
-      return verifyReviewCodeLocal(rawInput);
-    }
-
-    if (!navigator.onLine) {
-      return {
-        status: "invalid",
-        message: "Sei offline: connettiti per verificare il codice sul server."
-      };
-    }
-
-    try {
-      const res = await fetch(`${API_URL}/api/verify`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: rawInput })
-      });
-      return await res.json();
-    } catch (_) {
-      return {
-        status: "invalid",
-        message: "Impossibile contattare il server di verifica in questo momento. Riprova tra poco."
-      };
-    }
-  }
-
-  // --- Persistenza offline bozza & recensioni locali ---
+  /* Bozza salvata sul telefono */
   function loadDraft() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      Object.keys(state).forEach((key) => {
-        if (typeof parsed[key] === "string") state[key] = parsed[key];
-      });
+      const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}");
+      FIELDS.forEach((f) => { if (f.options.some((o) => o[0] === saved[f.key])) state[f.key] = saved[f.key]; });
+      if (typeof saved.notes === "string") state.notes = saved.notes;
     } catch (_) {}
   }
-
   function saveDraft() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (_) {}
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(state)); } catch (_) {}
   }
 
-  function loadLocalReviews() {
-    try {
-      const raw = localStorage.getItem(LOCAL_REVIEWS_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch (_) {
-      return [];
-    }
+  /* Contenuti da config.js */
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
   }
-
-  function saveLocalReview(review) {
-    try {
-      const current = loadLocalReviews();
-      current.unshift(review);
-      localStorage.setItem(LOCAL_REVIEWS_KEY, JSON.stringify(current.slice(0, 6)));
-    } catch (_) {}
-  }
-
-  // --- Render contenuti ---
-  function renderReviews() {
-    const container = document.getElementById("reviewsList");
-    container.innerHTML = "";
-
-    const list = HAS_API
-      ? Array.isArray(remoteReviews)
-        ? remoteReviews
-        : []
-      : [...loadLocalReviews(), ...(CONFIG.reviews || [])];
-
-    if (list.length === 0) {
-      const empty = document.createElement("article");
-      empty.className = "review-card is-sample";
-      empty.style.gridColumn = "1 / -1";
-      empty.innerHTML = `
-        <div class="review-top">
-          <span class="review-stars">★★★★★</span>
-          <span class="verified-chip">${HAS_API ? "Verifica server attiva" : "Verifica Time-Lock attiva"}</span>
-        </div>
-        <p class="review-text">Le prime recensioni verificate appariranno qui automaticamente non appena i clienti completeranno il periodo minimo di applicazione del programma.</p>
-        <div class="review-meta">
-          <span class="review-author">Solo feedback verificati</span>
-          <span>Nessuna recensione anonima</span>
-        </div>
-      `;
-      container.appendChild(empty);
-      return;
-    }
-
-    list.forEach((rev) => {
-      const card = document.createElement("article");
-      card.className = `review-card${rev.isSample ? " is-sample" : ""}`;
-      const stars = "★".repeat(Math.max(1, Math.min(5, rev.rating || 5)));
-
-      card.innerHTML = `
-        <div class="review-top">
-          <span class="review-stars" aria-label="${rev.rating || 5} su 5 stelle"></span>
-          <span class="verified-chip"></span>
-        </div>
-        <p class="review-text"></p>
-        <div class="review-meta">
-          <span class="review-author"></span>
-          <span class="review-goal"></span>
-        </div>
-      `;
-
-      card.querySelector(".review-stars").textContent = stars;
-      card.querySelector(".verified-chip").textContent = `Verificata · ${rev.duration || "Cliente"}`;
-      card.querySelector(".review-text").textContent = `"${rev.text}"`;
-      card.querySelector(".review-author").textContent = rev.author;
-      card.querySelector(".review-goal").textContent = rev.goal || "Programma 6–12 mesi";
-
-      container.appendChild(card);
-    });
-  }
-
   function renderConfig() {
-    const byId = (id) => document.getElementById(id);
+    $("brandName").textContent = CONFIG.brandName || "Training System";
+    if (OFFER.headline) $("offerHeadline").textContent = OFFER.headline;
+    $("offerSubheadline").textContent = OFFER.subheadline || "";
+    $("dockPrice").textContent = OFFER.price || "";
+    const about = CONFIG.about || {};
+    $("aboutPhoto").src = about.photo || "./foto.jpg";
+    $("aboutPhoto").alt = about.photoAlt || "";
+    $("aboutTitle").textContent = about.title || "";
+    $("aboutText").textContent = about.text || "";
+    $("aboutNote").textContent = about.note || "";
+    (CONFIG.deliverables || []).forEach((d) => {
+      const item = el("div", "get-item");
+      item.append(el("h3", "", d.title), el("p", "", d.description));
+      $("deliverablesList").append(item);
+    });
+    (CONFIG.faqs || []).forEach((f) => {
+      const d = el("details");
+      d.append(el("summary", "", f.q), el("p", "", f.a));
+      $("faqList").append(d);
+    });
+  }
 
-    if (CONFIG.brandName) {
-      byId("brandName").textContent = CONFIG.brandName;
-      document.title = `${CONFIG.brandName} · Programmazione Individuale`;
-    }
-    if (CONFIG.brandSub) byId("brandSub").textContent = CONFIG.brandSub;
+  /* Bilanciere e domande */
+  function buildFields() {
+    FIELDS.forEach((f) => {
+      const plate = el("button", "plate");
+      plate.type = "button";
+      plate.id = `plate-${f.key}`;
+      plate.style.cssText = `--h:${f.h}px;--c:${f.color};--t:${f.text}`;
+      plate.append(el("span"));
+      plate.addEventListener("click", () => showField(f.key));
+      $("bar").append(plate);
 
-    const cleanUser = (CONFIG.telegramUsername || "").replace(/^@/, "").trim();
-    if (cleanUser) byId("handleLabel").textContent = cleanUser;
-
-    if (CONFIG.offer) {
-      byId("offerPrice").textContent = CONFIG.offer.price;
-      byId("offerHorizon").textContent = CONFIG.offer.horizon;
-      byId("offerHeadline").textContent = CONFIG.offer.headline;
-      byId("offerSubheadline").textContent = CONFIG.offer.subheadline;
-    }
-
-    if (CONFIG.reviewsConfig && CONFIG.reviewsConfig.minDaysLabel) {
-      byId("minDaysLabel").textContent = CONFIG.reviewsConfig.minDaysLabel;
-    }
-
-    const about = CONFIG.about;
-    if (about) {
-      const photo = byId("aboutPhoto");
-      photo.src = about.photo;
-      photo.alt = about.photoAlt || "";
-      byId("aboutTitle").textContent = about.title;
-      byId("aboutText").textContent = about.text;
-      byId("aboutNote").textContent = about.note || "";
-      const factsEl = byId("aboutFacts");
-      factsEl.innerHTML = "";
-      (about.facts || []).forEach((fact) => {
-        const li = document.createElement("li");
-        li.textContent = fact;
-        factsEl.appendChild(li);
+      const set = el("fieldset", "field");
+      set.id = `field-${f.key}`;
+      set.style.cssText = `--c:${f.color};--t:${f.text}`;
+      set.append(el("legend", "", f.ask));
+      const box = el("div", "options");
+      f.options.forEach(([value, label]) => {
+        const b = el("button", "option", label);
+        b.type = "button";
+        b.dataset.value = value;
+        b.addEventListener("click", () => choose(f, value));
+        box.append(b);
       });
-      byId("aboutCard").hidden = false;
-    }
-
-    const publishBtn = byId("publishReviewBtn");
-    const localBtn = byId("saveLocalReviewBtn");
-    const codeInput = byId("reviewCodeInput");
-    if (HAS_API) {
-      publishBtn.textContent = "Pubblica Recensione Verificata";
-      localBtn.hidden = true;
-      byId("reviewSubmitActions").style.gridTemplateColumns = "1fr";
-      codeInput.placeholder = "Es. TS-9F4A12C8";
-    } else {
-      publishBtn.textContent = "Invia Recensione in DM";
-      localBtn.hidden = false;
-    }
-
-    const deliverablesEl = byId("deliverablesList");
-    deliverablesEl.innerHTML = "";
-    (CONFIG.deliverables || []).forEach((item) => {
-      const card = document.createElement("article");
-      card.className = "pillar-card";
-      card.innerHTML = `
-        <span class="pillar-tag"></span>
-        <h3></h3>
-        <p></p>
-      `;
-      card.querySelector(".pillar-tag").textContent = item.tag;
-      card.querySelector("h3").textContent = item.title;
-      card.querySelector("p").textContent = item.description;
-      deliverablesEl.appendChild(card);
+      set.append(box);
+      $("fields").append(set);
     });
-
-    renderReviews();
-
-    const faqs = CONFIG.faqs || [];
-    byId("faqCount").textContent = String(faqs.length).padStart(2, "0");
-
-    const faqEl = byId("faqList");
-    faqEl.innerHTML = "";
-    faqs.forEach((item) => {
-      const details = document.createElement("details");
-      details.className = "faq-item";
-      const summary = document.createElement("summary");
-      summary.textContent = item.q;
-      const p = document.createElement("p");
-      p.textContent = item.a;
-      details.append(summary, p);
-      faqEl.appendChild(details);
-    });
+    $("bar").append(el("i", "clip"));
   }
-
-  // --- Navigazione Multi-Pagina 3D + Lamina Dorata ---
-  function triggerVeil(direction) {
-    const veil = document.getElementById("transitionVeil");
-    if (!veil) return;
-    veil.classList.remove("sweep-down", "sweep-up");
-    void veil.offsetWidth;
-    veil.classList.add(direction > 0 ? "sweep-down" : "sweep-up");
-  }
-
-  function goToPage(index) {
-    const target = Math.max(0, Math.min(totalPages - 1, index));
-    if (target === currentPage || isAnimating) return;
-
-    const direction = target > currentPage ? 1 : -1;
-    isAnimating = true;
-    currentPage = target;
-
-    triggerVeil(direction);
-
-    pages.forEach((page, i) => {
-      page.classList.remove("is-active", "is-prev", "is-next");
-      if (i === currentPage) {
-        page.classList.add("is-active");
-        const inner = page.querySelector(".page-inner");
-        if (inner) inner.scrollTop = 0;
-      } else if (i < currentPage) {
-        page.classList.add("is-prev");
-      } else {
-        page.classList.add("is-next");
-      }
-    });
-
-    dots.forEach((dot, i) => {
-      const active = i === currentPage;
-      dot.classList.toggle("is-active", active);
-      dot.setAttribute("aria-selected", String(active));
-    });
-
-    const progress = ((currentPage + 1) / totalPages) * 100;
-    document.getElementById("progressFill").style.width = `${progress}%`;
-    document.getElementById("pageCounter").textContent =
-      `${String(currentPage + 1).padStart(2, "0")} / ${String(totalPages).padStart(2, "0")}`;
-
-    document.getElementById("prevBtn").disabled = currentPage === 0;
-    document.getElementById("nextBtn").disabled = currentPage === totalPages - 1;
-
-    const archGrid = document.getElementById("archGrid");
-    if (archGrid) {
-      const shiftY = -currentPage * 3.4;
-      const shiftX = -currentPage * 1.4;
-      const rot = currentPage * 1.4;
-      archGrid.style.transform = `translate3d(${shiftX}%, ${shiftY}%, 0) rotate(${rot}deg) scale(${1 + currentPage * 0.018})`;
-    }
-
-    const archOrb = document.getElementById("archOrb");
-    if (archOrb) {
-      const orbX = (currentPage % 2 === 0 ? -1 : 1) * 14 * currentPage;
-      const orbY = currentPage * 16;
-      archOrb.style.transform = `translate3d(${orbX}px, ${orbY}px, 0)`;
-    }
-
-    setTimeout(() => {
-      isAnimating = false;
-    }, 640);
-  }
-
-  function hasOpenDrawer() {
-    return (
-      !document.getElementById("faqDrawer").hidden ||
-      !document.getElementById("reviewDrawer").hidden
+  /* Movimento: il disco scorre sul bilanciere e batte contro gli altri */
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const HIT = 270;
+  function loadPlate(plate) {
+    if (still.matches || !plate.animate) return;
+    plate.getAnimations().forEach((a) => a.cancel());
+    plate.animate(
+      [
+        { transform: "translateX(260px)", easing: "cubic-bezier(0.35, 0, 0.7, 1)" },
+        { transform: "translateX(0)", offset: 0.62, easing: "ease-out" },
+        { transform: "translateX(5px)", offset: 0.78, easing: "ease-in" },
+        { transform: "translateX(0)" }
+      ],
+      { duration: HIT / 0.62 }
+    );
+    $("bar").animate(
+      [{ transform: "none" }, { transform: "translate(-3px, 3px)" }, { transform: "translate(1px, -1px)" }, { transform: "none" }],
+      { duration: 240, delay: HIT, easing: "ease-out" }
     );
   }
-
-  function initNavigation() {
-    pages.forEach((page, i) => {
-      page.classList.toggle("is-active", i === 0);
-      page.classList.toggle("is-next", i > 0);
-      page.classList.remove("is-prev");
-    });
-    document.getElementById("prevBtn").disabled = true;
-
-    document.addEventListener("click", (event) => {
-      const trigger = event.target.closest("[data-goto]");
-      if (!trigger) return;
-      const idx = Number(trigger.dataset.goto);
-      if (Number.isNaN(idx)) return;
-      if (trigger.hasAttribute("data-check-profile") && !requireCompleteProfile()) return;
-      goToPage(idx);
-    });
-
-    document.getElementById("brandHomeBtn").addEventListener("click", () => goToPage(0));
-    document.getElementById("prevBtn").addEventListener("click", () => goToPage(currentPage - 1));
-    document.getElementById("nextBtn").addEventListener("click", () => goToPage(currentPage + 1));
-
-    document.addEventListener("keydown", (event) => {
-      const tag = (document.activeElement && document.activeElement.tagName) || "";
-      if (tag === "TEXTAREA" || tag === "INPUT") return;
-
-      if (hasOpenDrawer()) {
-        if (event.key === "Escape") {
-          closeFaqDrawer();
-          closeReviewDrawer();
-        }
-        return;
-      }
-
-      if (event.key === "ArrowDown" || event.key === "ArrowRight" || event.key === "PageDown") {
-        event.preventDefault();
-        goToPage(currentPage + 1);
-      } else if (event.key === "ArrowUp" || event.key === "ArrowLeft" || event.key === "PageUp") {
-        event.preventDefault();
-        goToPage(currentPage - 1);
-      }
-    });
-
-    const stage = document.getElementById("pageStage");
-    stage.addEventListener(
-      "wheel",
-      (event) => {
-        if (hasOpenDrawer()) return;
-        const now = Date.now();
-        if (now < wheelLockedUntil || isAnimating) return;
-
-        const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
-        if (Math.abs(delta) < 24) return;
-
-        const activeInner = pages[currentPage].querySelector(".page-inner");
-        if (activeInner) {
-          const canScrollDown =
-            activeInner.scrollTop + activeInner.clientHeight < activeInner.scrollHeight - 4;
-          const canScrollUp = activeInner.scrollTop > 4;
-          if (delta > 0 && canScrollDown) return;
-          if (delta < 0 && canScrollUp) return;
-        }
-
-        wheelLockedUntil = now + 760;
-        if (delta > 0) goToPage(currentPage + 1);
-        else goToPage(currentPage - 1);
-      },
-      { passive: true }
-    );
-
-    let touchStartX = 0;
-    let touchStartY = 0;
-    stage.addEventListener(
-      "touchstart",
-      (event) => {
-        if (event.touches.length !== 1) return;
-        touchStartX = event.touches[0].clientX;
-        touchStartY = event.touches[0].clientY;
-      },
-      { passive: true }
-    );
-
-    stage.addEventListener(
-      "touchend",
-      (event) => {
-        if (hasOpenDrawer()) return;
-        if (!event.changedTouches || event.changedTouches.length !== 1) return;
-        const dx = event.changedTouches[0].clientX - touchStartX;
-        const dy = event.changedTouches[0].clientY - touchStartY;
-
-        if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-          if (dx < 0) goToPage(currentPage + 1);
-          else goToPage(currentPage - 1);
-          return;
-        }
-
-        if (Math.abs(dy) > 64 && Math.abs(dy) > Math.abs(dx) * 1.3) {
-          const activeInner = pages[currentPage].querySelector(".page-inner");
-          if (activeInner) {
-            const atBottom =
-              activeInner.scrollTop + activeInner.clientHeight >= activeInner.scrollHeight - 6;
-            const atTop = activeInner.scrollTop <= 6;
-            if (dy < 0 && atBottom) goToPage(currentPage + 1);
-            else if (dy > 0 && atTop) goToPage(currentPage - 1);
-          }
-        }
-      },
-      { passive: true }
-    );
+  function unloadPlates() {
+    const on = [...document.querySelectorAll(".plate.on")].reverse();
+    if (still.matches || !on.length || !on[0].animate) return Promise.resolve();
+    $("bar").classList.remove("full");
+    return Promise.all(on.map((p, i) => p.animate([{ transform: "none" }, { transform: "translateX(420px)" }], { duration: 300, delay: 120 + i * 55, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)", fill: "forwards" }).finished.catch(() => {})));
   }
-
-  // --- Controllo profilo: nessuna scelta preimpostata ---
-  function getMissingFields() {
-    return REQUIRED_FIELDS.filter(([key]) => !state[key]);
+  function showField(key) {
+    $(`field-${key}`).scrollIntoView({ block: "start" });
   }
-
-  function clearMissingMark(field) {
-    const grid = document.querySelector(`.chip-grid[data-field="${field}"]`);
-    if (grid) grid.closest(".field-group").classList.remove("is-missing");
+  function choose(f, value) {
+    if (state[f.key] === value) return;
+    state[f.key] = value;
+    saveDraft();
+    $(`field-${f.key}`).classList.remove("is-missing");
+    $("rack").classList.remove("alert");
+    sync();
+    loadPlate($(`plate-${f.key}`));
+    if (tg && tg.HapticFeedback) setTimeout(() => { try { tg.HapticFeedback.impactOccurred("medium"); } catch (_) {} }, still.matches ? 0 : HIT);
   }
+  const missing = () => FIELDS.filter((f) => !state[f.key]);
 
-  function requireCompleteProfile() {
-    const missing = getMissingFields();
-    const formFeedback = document.getElementById("formFeedback");
-    REQUIRED_FIELDS.forEach(([key]) => clearMissingMark(key));
-    if (missing.length === 0) {
-      formFeedback.textContent = "";
-      return true;
-    }
-
-    missing.forEach(([key]) => {
-      document
-        .querySelector(`.chip-grid[data-field="${key}"]`)
-        .closest(".field-group")
-        .classList.add("is-missing");
-    });
-    formFeedback.textContent = `Da scegliere: ${missing.map(([, label]) => label).join(", ")}.`;
-
-    const profilePage = pages.findIndex((page) => page.querySelector("#profileForm"));
-    const wasOnProfile = currentPage === profilePage;
-    goToPage(profilePage);
-    setTimeout(
-      () => {
-        const first = document.querySelector(".field-group.is-missing");
-        if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
-      },
-      wasOnProfile ? 0 : 680
-    );
-    return false;
-  }
-
-  // --- Messaggio DM ---
   function buildMessage() {
-    const price = (CONFIG.offer && CONFIG.offer.price) || "40 €";
-    const lines = [
-      `Ciao, vorrei informazioni per il programma personalizzato (${price} · 6–12 mesi).`,
-      "",
-      `• Obiettivo: ${state.goal || "da scegliere"}`,
-      `• Livello: ${state.level || "da scegliere"}`,
-      `• Frequenza: ${state.days || "da scegliere"}`,
-      `• Ambiente: ${state.equipment || "da scegliere"}`,
-      `• Orizzonte: ${state.horizon || "da scegliere"}`
-    ];
-
-    const cleanNotes = state.notes.trim();
-    if (cleanNotes) lines.push(`• Note: ${cleanNotes}`);
-
+    const lines = [`Ciao, vorrei informazioni per il programma personalizzato (${OFFER.price || "40 €"}, 6–12 mesi).`, ""];
+    FIELDS.forEach((f) => lines.push(`${f.label}: ${state[f.key] || "da scegliere"}`));
+    if (state.notes.trim()) lines.push(`Note: ${state.notes.trim()}`);
     return lines.join("\n");
   }
-
-  function syncUiFromState() {
-    document.querySelectorAll(".chip-grid").forEach((grid) => {
-      const field = grid.dataset.field;
-      grid.querySelectorAll(".chip").forEach((chip) => {
-        const selected = chip.dataset.value === state[field];
-        chip.classList.toggle("selected", selected);
-        chip.setAttribute("aria-pressed", String(selected));
-      });
+  function sync() {
+    FIELDS.forEach((f) => {
+      const option = f.options.find((o) => o[0] === state[f.key]);
+      const plate = $(`plate-${f.key}`);
+      plate.classList.toggle("on", Boolean(option));
+      plate.firstChild.textContent = option ? option[2] : f.label;
+      plate.setAttribute("aria-label", option ? `${f.label}: ${option[1]}. Cambia` : `${f.label}: da scegliere`);
+      $(`field-${f.key}`).querySelectorAll(".option").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === state[f.key])));
     });
-
-    const notesEl = document.getElementById("notesInput");
-    if (notesEl.value !== state.notes) notesEl.value = state.notes;
-
-    document.getElementById("messagePreview").textContent = buildMessage();
-    document.getElementById("summaryTitle").textContent =
-      getMissingFields().length === 0
-        ? "Il tuo riepilogo è pronto."
-        : "Completa il profilo per inviarlo.";
+    const left = missing().length;
+    $("bar").classList.toggle("full", left === 0);
+    $("formFeedback").textContent = left === 0 ? "Bilanciere pieno. Ora puoi scrivermi." : left === 5 ? "Bilanciere vuoto: parti dall'obiettivo." : left === 1 ? "Manca un disco." : `Mancano ${left} dischi.`;
+    $("summaryTitle").textContent = left === 0 ? "Il tuo messaggio è pronto" : "Il tuo messaggio, finora";
+    const message = buildMessage();
+    $("messagePreview").textContent = message;
+    $("sendDmBtn").href = dmUrl(message);
   }
-
-  function setFeedback(text) {
-    document.getElementById("statusFeedback").textContent = text;
+  function requireComplete() {
+    const list = missing();
+    FIELDS.forEach((f) => $(`field-${f.key}`).classList.toggle("is-missing", list.includes(f)));
+    if (!list.length) return true;
+    $("rack").classList.add("alert");
+    $("formFeedback").textContent = `Prima scegli: ${list.map((f) => f.label.toLowerCase()).join(", ")}.`;
+    showField(list[0].key);
+    return false;
   }
-
-  function openTelegramDm(tg, message) {
-    const rawUser = (CONFIG.telegramUsername || "").replace(/^@/, "").trim();
-    if (!rawUser || rawUser === "TUO_USERNAME") {
-      setFeedback("Imposta prima il tuo username Telegram in config.js.");
-      return;
-    }
-
-    const url = `https://t.me/${rawUser}?text=${encodeURIComponent(message)}`;
-    if (tg && typeof tg.openTelegramLink === "function") {
-      tg.openTelegramLink(url);
-      return;
-    }
-    window.open(url, "_blank", "noopener,noreferrer");
-  }
-
   async function copyMessage() {
     const text = buildMessage();
     try {
       await navigator.clipboard.writeText(text);
-      setFeedback("Riepilogo copiato. Incollalo direttamente in chat.");
     } catch (_) {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
+      const t = el("textarea");
+      t.value = text;
+      t.style.cssText = "position:fixed;opacity:0";
+      document.body.append(t);
+      t.select();
       document.execCommand("copy");
-      document.body.removeChild(ta);
-      setFeedback("Riepilogo copiato. Incollalo direttamente in chat.");
+      t.remove();
     }
+    $("statusFeedback").textContent = "Copiato. Incollalo in chat su Telegram.";
   }
 
-  // --- Drawer Recensioni ---
-  function openReviewDrawer() {
-    document.getElementById("reviewDrawer").hidden = false;
-  }
-
-  function closeReviewDrawer() {
-    document.getElementById("reviewDrawer").hidden = true;
-  }
-
-  function updateStarsUi() {
-    document.querySelectorAll("#starPicker .star-btn").forEach((btn) => {
-      const val = Number(btn.dataset.stars);
-      btn.classList.toggle("is-on", val <= selectedStars);
+  /* Recensioni (Cloudflare Worker + D1) */
+  function renderReviews(list) {
+    const box = $("reviewsList");
+    box.textContent = "";
+    if (!list) { box.append(el("p", "review", "Le recensioni si caricano quando torni online.")); return; }
+    if (!list.length) { box.append(el("p", "review", "Ancora nessuna. La prima potrebbe essere la tua.")); return; }
+    list.forEach((r) => {
+      const n = Math.max(1, Math.min(5, Number(r.rating) || 5));
+      const fig = el("figure", "review");
+      const s = el("div", "review-stars", "★".repeat(n));
+      s.setAttribute("role", "img");
+      s.setAttribute("aria-label", `${n} stelle su 5`);
+      fig.append(s, el("blockquote", "", r.text), el("figcaption", "", [r.author, r.goal, (r.duration || "").replace(/^Dopo/, "dopo")].filter(Boolean).join(", ")));
+      box.append(fig);
     });
   }
-
-  async function handleCodeVerification() {
-    const input = document.getElementById("reviewCodeInput");
-    const btn = document.getElementById("verifyCodeBtn");
-    const resultBox = document.getElementById("verifyResult");
-    const form = document.getElementById("reviewSubmitForm");
-    const banner = document.getElementById("verifiedBanner");
-
-    btn.disabled = true;
-    btn.textContent = "Verifica...";
-
-    const check = await verifyReviewCode(input.value);
-
-    btn.disabled = false;
-    btn.textContent = "Verifica";
-
-    resultBox.hidden = true;
-    resultBox.className = "verify-box";
-
-    if (check.status === "unlocked") {
-      activeReviewCode = check.code || input.value.trim().toUpperCase();
-      banner.textContent = check.message;
-      form.hidden = false;
-      return;
-    }
-
-    activeReviewCode = null;
-    form.hidden = true;
-    resultBox.hidden = false;
-    resultBox.classList.add(check.status === "locked" ? "is-locked" : "is-error");
-    resultBox.textContent = check.message;
+  async function loadReviews() {
+    let list = null;
+    try { list = JSON.parse(localStorage.getItem(REVIEWS_KEY)); } catch (_) {}
+    if (Array.isArray(CONFIG.previewReviews)) list = CONFIG.previewReviews;
+    renderReviews(list);
+    if (!API_URL || !navigator.onLine) return;
+    try {
+      const res = await fetch(`${API_URL}/api/reviews`);
+      const data = await res.json();
+      if (!res.ok || !Array.isArray(data.reviews)) return;
+      list = data.reviews.map((r) => ({ author: r.author, duration: r.duration_label, goal: r.goal, rating: r.rating, text: r.body }));
+      try { localStorage.setItem(REVIEWS_KEY, JSON.stringify(list)); } catch (_) {}
+      renderReviews(list);
+    } catch (_) {}
   }
-
-  function collectReviewPayload() {
-    const author = document.getElementById("revAuthor").value.trim();
-    const weeks = document.getElementById("revWeeks").value.trim();
-    const goal = document.getElementById("revGoal").value.trim() || "Programma 6–12 mesi";
-    const text = document.getElementById("revText").value.trim();
-    const fb = document.getElementById("reviewFormFeedback");
-
-    if (!activeReviewCode) {
-      fb.textContent = "Verifica prima un codice cliente valido.";
-      return null;
-    }
-    if (author.length < 2 || weeks.length < 2 || text.length < 15) {
-      fb.textContent = "Compila nome, durata e almeno 15 caratteri di esperienza.";
-      return null;
-    }
-
-    fb.textContent = "";
-    const duration = /^dopo\s/i.test(weeks) ? weeks : `Dopo ${weeks}`;
-    return {
-      code: activeReviewCode,
-      author,
-      duration,
-      goal,
-      rating: selectedStars,
-      text
-    };
+  async function api(path, body) {
+    const res = await fetch(`${API_URL}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    return { ok: res.ok, data: await res.json() };
   }
-
-  async function handleReviewSubmit(event) {
+  async function verifyCode(event) {
     event.preventDefault();
-    const payload = collectReviewPayload();
-    if (!payload) return;
-
-    const fb = document.getElementById("reviewFormFeedback");
-    const submitBtn = document.getElementById("publishReviewBtn");
-
-    if (HAS_API) {
-      if (!navigator.onLine) {
-        fb.textContent = "Sei offline: connettiti per pubblicare la recensione verificata.";
-        return;
-      }
-
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Pubblicazione...";
-
-      try {
-        const res = await fetch(`${API_URL}/api/reviews`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-
-        if (!res.ok || !data.ok) {
-          fb.textContent = (data && data.message) || "Errore durante la pubblicazione.";
-          submitBtn.disabled = false;
-          submitBtn.textContent = "Pubblica Recensione Verificata";
-          return;
-        }
-
-        activeReviewCode = null;
-        document.getElementById("reviewSubmitForm").reset();
-        document.getElementById("reviewSubmitForm").hidden = true;
-        document.getElementById("reviewCodeInput").value = "";
-
-        const resultBox = document.getElementById("verifyResult");
-        resultBox.hidden = false;
-        resultBox.className = "verify-box is-locked";
-        resultBox.textContent = data.message || "Recensione pubblicata per tutti.";
-
-        await loadRemoteReviews();
-      } catch (_) {
-        fb.textContent = "Errore di rete durante la pubblicazione. Riprova.";
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Pubblica Recensione Verificata";
-      }
-      return;
+    const code = $("reviewCodeInput").value.trim();
+    const out = $("verifyResult");
+    const btn = $("verifyCodeBtn");
+    if (!code) { out.textContent = "Scrivi il codice che ti ho mandato."; return; }
+    btn.disabled = true;
+    out.textContent = "Controllo il codice…";
+    try {
+      const { data } = await api("/api/verify", { code });
+      const ok = data.status === "unlocked";
+      reviewCode = ok ? data.code || code.toUpperCase() : null;
+      $("reviewSubmitForm").hidden = !ok;
+      out.textContent = data.message || "Codice non riconosciuto.";
+    } catch (_) {
+      out.textContent = "Non riesco a controllare il codice. Verifica la connessione e riprova.";
     }
-
-    const dmText = [
-      "RECENSIONE VERIFICATA",
-      `• Codice: ${payload.code}`,
-      `• Nome: ${payload.author}`,
-      `• Durata: ${payload.duration}`,
-      `• Contesto: ${payload.goal}`,
-      `• Valutazione: ${payload.rating}/5`,
-      `• Testo: "${payload.text}"`
-    ].join("\n");
-
-    openTelegramDm(tg, dmText);
-    fb.textContent = "Chat Telegram pronta con la tua recensione verificata.";
+    btn.disabled = false;
   }
-
-  // --- Drawer FAQ ---
-  function openFaqDrawer() {
-    document.getElementById("faqDrawer").hidden = false;
+  function setStars(n) {
+    stars = n;
+    $("starPicker").querySelectorAll(".star").forEach((b, i) => { b.classList.toggle("on", i < n); b.setAttribute("aria-pressed", String(i + 1 === n)); });
   }
-
-  function closeFaqDrawer() {
-    document.getElementById("faqDrawer").hidden = true;
-  }
-
-  // --- Rete & PWA ---
-  function updateOnlineStatus() {
-    const badge = document.getElementById("offlineBadge");
-    const isOffline = !navigator.onLine;
-    badge.hidden = !isOffline;
-    if (isOffline) {
-      setFeedback("Modalità offline attiva: le tue selezioni restano salvate.");
+  async function publishReview(event) {
+    event.preventDefault();
+    const val = (id) => $(id).value.trim();
+    const out = $("reviewFormFeedback");
+    const btn = $("publishReviewBtn");
+    if (!reviewCode) { out.textContent = "Verifica prima il codice."; return; }
+    if (val("revAuthor").length < 2) { out.textContent = "Scrivi il tuo nome o le iniziali."; return; }
+    if (val("revWeeks").length < 2) { out.textContent = "Scrivi da quanto segui il programma."; return; }
+    if (val("revText").length < 15) { out.textContent = "Racconta com'è andata in almeno 15 caratteri."; return; }
+    const weeks = val("revWeeks");
+    btn.disabled = true;
+    out.textContent = "Pubblico la recensione…";
+    try {
+      const { ok, data } = await api("/api/reviews", {
+        code: reviewCode, author: val("revAuthor"), duration: /^dopo\s/i.test(weeks) ? weeks : `Dopo ${weeks}`,
+        goal: val("revGoal") || "Programma 6–12 mesi", rating: stars, text: val("revText")
+      });
+      if (!ok || !data.ok) {
+        out.textContent = data.message || "La recensione non è stata pubblicata. Riprova.";
+      } else {
+        reviewCode = null;
+        $("reviewSubmitForm").reset();
+        $("reviewSubmitForm").hidden = true;
+        out.textContent = "";
+        $("reviewCodeInput").value = "";
+        $("verifyResult").textContent = data.message || "Recensione pubblicata. Grazie!";
+        loadReviews();
+      }
+    } catch (_) {
+      out.textContent = "Connessione assente: la recensione non è partita. Riprova.";
     }
+    btn.disabled = false;
+  }
+  function buildStars() {
+    for (let i = 1; i <= 5; i++) {
+      const b = el("button", "star", "★");
+      b.type = "button";
+      b.setAttribute("aria-label", i === 1 ? "1 stella" : `${i} stelle`);
+      b.addEventListener("click", () => setStars(i));
+      $("starPicker").append(b);
+    }
+    setStars(5);
+  }
+
+  /* Barra in basso: visibile tra l'apertura e il profilo, e di nuovo dopo */
+  function initDock() {
+    if (!("IntersectionObserver" in window)) return;
+    const hidden = new Set(["hero"]);
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { e.isIntersecting ? hidden.add(e.target.classList[0]) : hidden.delete(e.target.classList[0]); });
+      $("dock").classList.toggle("show", hidden.size === 0);
+    });
+    io.observe(document.querySelector(".hero-actions"));
+    io.observe(document.querySelector(".build"));
+    hidden.clear();
   }
 
   function initPwa() {
-    const installBtn = document.getElementById("installBtn");
-
-    window.addEventListener("beforeinstallprompt", (event) => {
-      event.preventDefault();
-      deferredInstallPrompt = event;
-      installBtn.hidden = false;
+    let prompt = null;
+    addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); prompt = e; $("installBtn").hidden = false; });
+    $("installBtn").addEventListener("click", async () => {
+      if (!prompt) return;
+      prompt.prompt();
+      await prompt.userChoice;
+      prompt = null;
+      $("installBtn").hidden = true;
     });
-
-    installBtn.addEventListener("click", async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      installBtn.hidden = true;
-    });
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
-    }
+    if ("serviceWorker" in navigator && !CONFIG.previewReviews) addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
   }
+  const setOnline = () => { $("offlineBadge").hidden = navigator.onLine; };
 
-  // --- Bootstrap ---
-  const tg = initTelegram();
+  initTelegram();
   loadDraft();
   renderConfig();
-  syncUiFromState();
-  initNavigation();
-  updateOnlineStatus();
-  updateStarsUi();
+  buildFields();
+  buildStars();
+  $("notesInput").value = state.notes;
+  sync();
+  setOnline();
+  loadReviews();
+  initDock();
   initPwa();
-  loadRemoteReviews();
 
-  window.addEventListener("online", () => {
-    updateOnlineStatus();
-    loadRemoteReviews();
+  const quick = dmUrl(`Ciao, vorrei informazioni sul programma personalizzato da ${OFFER.price || "40 €"}.`);
+  $("quickDmBtn").href = quick;
+  $("quickDmBtn").target = "_blank";
+  $("quickDmBtn").rel = "noopener";
+  $("quickDmBtn").addEventListener("click", (e) => openDm(e, quick));
+  $("sendDmBtn").addEventListener("click", (e) => {
+    if (!requireComplete()) { e.preventDefault(); return; }
+    openDm(e, $("sendDmBtn").href);
   });
-  window.addEventListener("offline", updateOnlineStatus);
-
-  document.querySelectorAll(".chip-grid").forEach((grid) => {
-    grid.addEventListener("click", (event) => {
-      const btn = event.target.closest(".chip");
-      if (!btn) return;
-      state[grid.dataset.field] = btn.dataset.value;
-      saveDraft();
-      syncUiFromState();
-      clearMissingMark(grid.dataset.field);
-      if (!document.querySelector(".field-group.is-missing")) {
-        document.getElementById("formFeedback").textContent = "";
-      }
-      setFeedback("");
-    });
-  });
-
-  document.getElementById("notesInput").addEventListener("input", (event) => {
-    state.notes = event.target.value;
+  $("copyBtn").addEventListener("click", () => { if (requireComplete()) copyMessage(); });
+  $("resetBtn").addEventListener("click", async () => {
+    showField("goal");
+    $("resetBtn").disabled = true;
+    $("rack").classList.remove("alert");
+    $("formFeedback").textContent = "Svuoto il bilanciere…";
+    await unloadPlates();
+    Object.keys(state).forEach((k) => { state[k] = ""; });
+    $("notesInput").value = "";
+    $("statusFeedback").textContent = "";
+    $("rack").classList.remove("alert");
+    FIELDS.forEach((f) => $(`field-${f.key}`).classList.remove("is-missing"));
     saveDraft();
-    document.getElementById("messagePreview").textContent = buildMessage();
+    document.querySelectorAll(".plate").forEach((p) => p.getAnimations && p.getAnimations().forEach((a) => a.cancel()));
+    sync();
+    $("resetBtn").disabled = false;
   });
-
-  document.getElementById("resetBtn").addEventListener("click", () => {
-    Object.keys(state).forEach((key) => {
-      state[key] = "";
-    });
-    REQUIRED_FIELDS.forEach(([key]) => clearMissingMark(key));
-    document.getElementById("formFeedback").textContent = "";
-    saveDraft();
-    syncUiFromState();
-    setFeedback("Profilo reimpostato.");
-  });
-
-  document.getElementById("sendDmBtn").addEventListener("click", () => {
-    if (!requireCompleteProfile()) return;
-    openTelegramDm(tg, buildMessage());
-  });
-
-  document.getElementById("quickDmBtn").addEventListener("click", () => {
-    const price = (CONFIG.offer && CONFIG.offer.price) || "40 €";
-    openTelegramDm(
-      tg,
-      `Ciao, vorrei informazioni sul programma personalizzato da ${price} (6–12 mesi).`
-    );
-  });
-
-  document.getElementById("copyBtn").addEventListener("click", () => {
-    if (requireCompleteProfile()) copyMessage();
-  });
-
-  // Eventi Recensioni Verificate
-  document.getElementById("openReviewBtn").addEventListener("click", openReviewDrawer);
-  document.getElementById("closeReviewBtn").addEventListener("click", closeReviewDrawer);
-  document.getElementById("reviewDrawer").addEventListener("click", (event) => {
-    if (event.target.id === "reviewDrawer") closeReviewDrawer();
-  });
-
-  document.getElementById("verifyCodeBtn").addEventListener("click", handleCodeVerification);
-  document.getElementById("reviewCodeInput").addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      handleCodeVerification();
-    }
-  });
-
-  document.getElementById("starPicker").addEventListener("click", (event) => {
-    const btn = event.target.closest(".star-btn");
-    if (!btn) return;
-    selectedStars = Number(btn.dataset.stars);
-    updateStarsUi();
-  });
-
-  document.getElementById("reviewSubmitForm").addEventListener("submit", handleReviewSubmit);
-
-  document.getElementById("saveLocalReviewBtn").addEventListener("click", () => {
-    const payload = collectReviewPayload();
-    if (!payload) return;
-    saveLocalReview(payload);
-    renderReviews();
-    document.getElementById("reviewFormFeedback").textContent =
-      "Salvata in anteprima locale su questo dispositivo.";
-  });
-
-  // Eventi FAQ
-  document.getElementById("openFaqBtn").addEventListener("click", openFaqDrawer);
-  document.getElementById("closeFaqBtn").addEventListener("click", closeFaqDrawer);
-  document.getElementById("faqDrawer").addEventListener("click", (event) => {
-    if (event.target.id === "faqDrawer") closeFaqDrawer();
-  });
+  $("notesInput").addEventListener("input", (e) => { state.notes = e.target.value; saveDraft(); sync(); });
+  $("profileForm").addEventListener("submit", (e) => e.preventDefault());
+  $("openReviewBtn").addEventListener("click", () => $("reviewDrawer").showModal());
+  $("closeReviewBtn").addEventListener("click", () => $("reviewDrawer").close());
+  $("reviewDrawer").addEventListener("click", (e) => { if (e.target === $("reviewDrawer")) $("reviewDrawer").close(); });
+  $("codeForm").addEventListener("submit", verifyCode);
+  $("reviewSubmitForm").addEventListener("submit", publishReview);
+  addEventListener("online", () => { setOnline(); loadReviews(); });
+  addEventListener("offline", setOnline);
 })();
