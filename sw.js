@@ -1,4 +1,4 @@
-const CACHE_NAME = "coaching-miniapp-v9";
+const CACHE_NAME = "coaching-miniapp-v10";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,7 +6,8 @@ const ASSETS = [
   "./config.js",
   "./app.js",
   "./manifest.webmanifest",
-  "./icon.svg"
+  "./icon.svg",
+  "./foto.jpg"
 ];
 
 self.addEventListener("install", (event) => {

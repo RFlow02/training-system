@@ -303,6 +303,24 @@
       byId("minDaysLabel").textContent = CONFIG.reviewsConfig.minDaysLabel;
     }
 
+    const about = CONFIG.about;
+    if (about) {
+      const photo = byId("aboutPhoto");
+      photo.src = about.photo;
+      photo.alt = about.photoAlt || "";
+      byId("aboutTitle").textContent = about.title;
+      byId("aboutText").textContent = about.text;
+      byId("aboutNote").textContent = about.note || "";
+      const factsEl = byId("aboutFacts");
+      factsEl.innerHTML = "";
+      (about.facts || []).forEach((fact) => {
+        const li = document.createElement("li");
+        li.textContent = fact;
+        factsEl.appendChild(li);
+      });
+      byId("aboutCard").hidden = false;
+    }
+
     const publishBtn = byId("publishReviewBtn");
     const localBtn = byId("saveLocalReviewBtn");
     const codeInput = byId("reviewCodeInput");

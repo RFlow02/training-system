@@ -17,6 +17,17 @@ window.APP_CONFIG = {
       "Niente schede riciclate né abbonamenti mensili gonfiati. Una programmazione strutturata su misura per 6–12 mesi, con linee guida pratiche e contenuti educativi per farti progredire con metodo."
   },
 
+  // Chi sei: mostrato in cima alla pagina 02 (per nasconderlo: about: null)
+  about: {
+    photo: "./foto.jpg",
+    photoAlt: "Il coach in palestra, allo specchio",
+    title: "Chi ti scrive il programma",
+    facts: ["6 anni di allenamento", "3 persone seguite"],
+    text:
+      "Mi alleno da 6 anni e finora ho seguito 3 persone. Il programma lo costruisco io sui dati che mi mandi, e ti spiego il perché di ogni scelta, così impari a gestirti da solo.",
+    note: "Non sono un medico né un fisioterapista: se hai un infortunio o una patologia, senti prima loro."
+  },
+
   // Cosa include l'offerta
   deliverables: [
     {
