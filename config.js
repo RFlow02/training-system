@@ -20,11 +20,11 @@ window.APP_CONFIG = {
   // Chi sei: mostrato in cima alla pagina 02 (per nasconderlo: about: null)
   about: {
     photo: "./foto.jpg",
-    photoAlt: "Il coach in palestra, allo specchio",
+    photoAlt: "Flavio in palestra, allo specchio",
     title: "Chi ti scrive il programma",
-    facts: ["6 anni di allenamento", "3 persone seguite"],
+    facts: ["6 anni di allenamento", "3 persone seguite", "Chat inclusa per 30 giorni"],
     text:
-      "Mi alleno da 6 anni e finora ho seguito 3 persone. Il programma lo costruisco io sui dati che mi mandi, e ti spiego il perché di ogni scelta, così impari a gestirti da solo.",
+      "Sono Flavio, mi alleno da 6 anni e finora ho seguito 3 persone. Il programma lo costruisco io sui dati che mi mandi, e ti spiego il perché di ogni scelta, così impari a gestirti da solo.",
     note: "Non sono un medico né un fisioterapista: se hai un infortunio o una patologia, senti prima loro."
   },
 
@@ -77,6 +77,10 @@ window.APP_CONFIG = {
     {
       q: "Va bene anche se mi alleno a casa o parto da zero?",
       a: "Sì. Il programma si adatta esattamente a ciò che hai a disposizione (palestra completa, home gym o corpo libero) e al tuo punto di partenza."
+    },
+    {
+      q: "Posso farti domande dopo aver ricevuto il programma?",
+      a: "Sì, le domande in chat su Telegram sono incluse per 30 giorni dalla consegna."
     },
     {
       q: "Come funziona la verifica delle recensioni?",
