@@ -69,7 +69,7 @@ window.APP_CONFIG = {
     },
     {
       q: "Come funziona la verifica delle recensioni?",
-      a: "Solo chi riceve un programma ottiene un codice personale con data di sblocco posticipata: in questo modo le recensioni arrivano solo da chi ha davvero seguito il piano per settimane."
+      a: "Solo chi riceve un programma ottiene un codice personale, che si sblocca dopo almeno 30 giorni. Chi era già mio cliente prima dell'app riceve il codice in seguito."
     }
   ]
 };
