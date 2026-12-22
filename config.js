@@ -12,7 +12,7 @@ window.APP_CONFIG = {
     price: "40 €",
     priceNote: "Una tantum · Nessun abbonamento",
     horizon: "6–12 mesi",
-    headline: "Un programma costruito su di te, pensato per durare un anno.",
+    headline: "Un programma costruito su di te, pensato per durare un anno.",
     subheadline:
       "Niente schede riciclate né abbonamenti mensili gonfiati. Una programmazione strutturata su misura per 6–12 mesi, con linee guida pratiche e contenuti educativi per farti progredire con metodo."
   },

@@ -233,6 +233,7 @@ body {
   font-weight: 500;
   letter-spacing: 0.16em;
   color: var(--gold-light);
+  white-space: nowrap;
 }
 
 .status-pill {
@@ -323,6 +324,7 @@ body {
 
 .page-inner.page-center {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
 }
 
@@ -1274,5 +1276,72 @@ textarea:focus,
   }
   .transition-veil {
     display: none;
+  }
+}
+
+/* Campi del profilo ancora da scegliere */
+.form-feedback {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--gold-light);
+}
+
+.form-feedback:empty {
+  display: none;
+}
+
+.field-group.is-missing legend::after {
+  content: " · da scegliere";
+  color: #F0A58F;
+}
+
+.field-group.is-missing .chip {
+  border-color: var(--gold);
+}
+
+/* Telefoni: la prima pagina resta sempre dentro lo schermo */
+@media (max-width: 479px) {
+  .display-title {
+    text-wrap: balance;
+  }
+
+  .luxury-metrics {
+    display: grid;
+    grid-template-columns: auto auto auto auto auto;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 14px;
+  }
+
+  .metric-label {
+    letter-spacing: 0.08em;
+  }
+
+  .metric-value {
+    font-size: clamp(0.95rem, 4.6vw, 1.15rem);
+  }
+
+  .brand-name {
+    letter-spacing: 0.12em;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+}
+
+@media (max-width: 349px) {
+  .luxury-metrics {
+    gap: 5px;
+    padding: 12px 10px;
+  }
+
+  .metric-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.02em;
+  }
+
+  .metric-value {
+    font-size: 0.88rem;
   }
 }

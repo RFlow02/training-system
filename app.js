@@ -2,7 +2,7 @@
   "use strict";
 
   const CONFIG = window.APP_CONFIG || {};
-  const STORAGE_KEY = "coaching_profile_draft_v1";
+  const STORAGE_KEY = "coaching_profile_draft_v2";
   const LOCAL_REVIEWS_KEY = "coaching_verified_reviews_v1";
   const REMOTE_REVIEWS_CACHE_KEY = "coaching_cf_reviews_cache_v1";
 
@@ -10,13 +10,22 @@
   const HAS_API = Boolean(API_URL);
 
   const state = {
-    goal: "Ipertrofia / Massa muscolare",
-    level: "Intermedio (1–3 anni)",
-    days: "3 giorni/settimana",
-    equipment: "Palestra completa",
-    horizon: "6 mesi",
+    goal: "",
+    level: "",
+    days: "",
+    horizon: "",
+    equipment: "",
     notes: ""
   };
+
+  // Campi da scegliere prima di inviare il profilo (nell'ordine in cui appaiono)
+  const REQUIRED_FIELDS = [
+    ["goal", "Obiettivo"],
+    ["level", "Livello"],
+    ["days", "Frequenza"],
+    ["horizon", "Orizzonte"],
+    ["equipment", "Ambiente"]
+  ];
 
   const pages = Array.from(document.querySelectorAll(".page"));
   const dots = Array.from(document.querySelectorAll(".page-dot"));
@@ -37,6 +46,14 @@
     try {
       tg.ready();
       tg.expand();
+      // Evita che lo scorrimento verticale tra le pagine chiuda la Mini App (Bot API 7.7+)
+      if (
+        typeof tg.isVersionAtLeast === "function" &&
+        tg.isVersionAtLeast("7.7") &&
+        typeof tg.disableVerticalSwipes === "function"
+      ) {
+        tg.disableVerticalSwipes();
+      }
       if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("#060608");
       if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#060608");
     } catch (_) {}
@@ -419,7 +436,9 @@
       const trigger = event.target.closest("[data-goto]");
       if (!trigger) return;
       const idx = Number(trigger.dataset.goto);
-      if (!Number.isNaN(idx)) goToPage(idx);
+      if (Number.isNaN(idx)) return;
+      if (trigger.hasAttribute("data-check-profile") && !requireCompleteProfile()) return;
+      goToPage(idx);
     });
 
     document.getElementById("brandHomeBtn").addEventListener("click", () => goToPage(0));
@@ -515,17 +534,57 @@
     );
   }
 
+  // --- Controllo profilo: nessuna scelta preimpostata ---
+  function getMissingFields() {
+    return REQUIRED_FIELDS.filter(([key]) => !state[key]);
+  }
+
+  function clearMissingMark(field) {
+    const grid = document.querySelector(`.chip-grid[data-field="${field}"]`);
+    if (grid) grid.closest(".field-group").classList.remove("is-missing");
+  }
+
+  function requireCompleteProfile() {
+    const missing = getMissingFields();
+    const formFeedback = document.getElementById("formFeedback");
+    REQUIRED_FIELDS.forEach(([key]) => clearMissingMark(key));
+    if (missing.length === 0) {
+      formFeedback.textContent = "";
+      return true;
+    }
+
+    missing.forEach(([key]) => {
+      document
+        .querySelector(`.chip-grid[data-field="${key}"]`)
+        .closest(".field-group")
+        .classList.add("is-missing");
+    });
+    formFeedback.textContent = `Da scegliere: ${missing.map(([, label]) => label).join(", ")}.`;
+
+    const profilePage = pages.findIndex((page) => page.querySelector("#profileForm"));
+    const wasOnProfile = currentPage === profilePage;
+    goToPage(profilePage);
+    setTimeout(
+      () => {
+        const first = document.querySelector(".field-group.is-missing");
+        if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
+      },
+      wasOnProfile ? 0 : 680
+    );
+    return false;
+  }
+
   // --- Messaggio DM ---
   function buildMessage() {
     const price = (CONFIG.offer && CONFIG.offer.price) || "40 €";
     const lines = [
       `Ciao, vorrei informazioni per il programma personalizzato (${price} · 6–12 mesi).`,
       "",
-      `• Obiettivo: ${state.goal}`,
-      `• Livello: ${state.level}`,
-      `• Frequenza: ${state.days}`,
-      `• Ambiente: ${state.equipment}`,
-      `• Orizzonte: ${state.horizon}`
+      `• Obiettivo: ${state.goal || "da scegliere"}`,
+      `• Livello: ${state.level || "da scegliere"}`,
+      `• Frequenza: ${state.days || "da scegliere"}`,
+      `• Ambiente: ${state.equipment || "da scegliere"}`,
+      `• Orizzonte: ${state.horizon || "da scegliere"}`
     ];
 
     const cleanNotes = state.notes.trim();
@@ -548,6 +607,10 @@
     if (notesEl.value !== state.notes) notesEl.value = state.notes;
 
     document.getElementById("messagePreview").textContent = buildMessage();
+    document.getElementById("summaryTitle").textContent =
+      getMissingFields().length === 0
+        ? "Il tuo riepilogo è pronto."
+        : "Completa il profilo per inviarlo.";
   }
 
   function setFeedback(text) {
@@ -796,6 +859,10 @@
       state[grid.dataset.field] = btn.dataset.value;
       saveDraft();
       syncUiFromState();
+      clearMissingMark(grid.dataset.field);
+      if (!document.querySelector(".field-group.is-missing")) {
+        document.getElementById("formFeedback").textContent = "";
+      }
       setFeedback("");
     });
   });
@@ -807,18 +874,18 @@
   });
 
   document.getElementById("resetBtn").addEventListener("click", () => {
-    state.goal = "Ipertrofia / Massa muscolare";
-    state.level = "Intermedio (1–3 anni)";
-    state.days = "3 giorni/settimana";
-    state.equipment = "Palestra completa";
-    state.horizon = "6 mesi";
-    state.notes = "";
+    Object.keys(state).forEach((key) => {
+      state[key] = "";
+    });
+    REQUIRED_FIELDS.forEach(([key]) => clearMissingMark(key));
+    document.getElementById("formFeedback").textContent = "";
     saveDraft();
     syncUiFromState();
     setFeedback("Profilo reimpostato.");
   });
 
   document.getElementById("sendDmBtn").addEventListener("click", () => {
+    if (!requireCompleteProfile()) return;
     openTelegramDm(tg, buildMessage());
   });
 
@@ -830,7 +897,9 @@
     );
   });
 
-  document.getElementById("copyBtn").addEventListener("click", copyMessage);
+  document.getElementById("copyBtn").addEventListener("click", () => {
+    if (requireCompleteProfile()) copyMessage();
+  });
 
   // Eventi Recensioni Verificate
   document.getElementById("openReviewBtn").addEventListener("click", openReviewDrawer);

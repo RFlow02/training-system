@@ -298,9 +298,11 @@
                 ></textarea>
               </div>
 
+              <p class="form-feedback" id="formFeedback" role="status" aria-live="polite"></p>
+
               <div class="builder-footer">
                 <button type="button" class="btn-link" id="resetBtn">Reimposta</button>
-                <button type="button" class="btn-gold" data-goto="5">
+                <button type="button" class="btn-gold" data-goto="5" data-check-profile>
                   <span>Vai al Riepilogo & DM</span>
                   <span class="btn-arrow" aria-hidden="true">→</span>
                 </button>
@@ -316,7 +318,7 @@
           <div class="content-wrap final-wrap">
             <div class="section-header compact reveal" style="--d: 1">
               <span class="section-index">06 · ACCESSO DIRETTO</span>
-              <h2 class="section-title">Il tuo riepilogo è pronto.</h2>
+              <h2 class="section-title" id="summaryTitle">Il tuo riepilogo è pronto.</h2>
               <p class="section-lead">Invia direttamente nei miei DM su Telegram oppure copia il testo per dopo.</p>
             </div>
 
