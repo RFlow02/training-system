@@ -242,7 +242,7 @@
       const s = el("div", "review-stars", "★".repeat(n));
       s.setAttribute("role", "img");
       s.setAttribute("aria-label", `${n} stelle su 5`);
-      fig.append(s, el("blockquote", "", r.text), el("figcaption", "", [r.author, r.goal, (r.duration || "").replace(/^Dopo/, "dopo")].filter(Boolean).join(", ")));
+      fig.append(s, el("blockquote", "", r.text), el("figcaption", "", [r.author, r.goal === "Programma 6–12 mesi" ? "" : r.goal, (r.duration || "").replace(/^Dopo/, "dopo")].filter(Boolean).join(", ")));
       box.append(fig);
     });
   }

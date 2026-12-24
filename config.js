@@ -83,7 +83,7 @@ window.APP_CONFIG = {
     },
     {
       q: "Come funziona la verifica delle recensioni?",
-      a: "Solo chi riceve un programma ottiene un codice personale, che si sblocca dopo almeno 30 giorni. Chi era già mio cliente prima dell'app riceve il codice in seguito."
+      a: "Per scrivere serve un codice personale, che mando dopo circa 1 mese solo a chi ha ricevuto un programma da me o a chi ho aiutato di persona con l'allenamento."
     }
   ]
 };
