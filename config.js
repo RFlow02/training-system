@@ -83,7 +83,7 @@ window.APP_CONFIG = {
     },
     {
       q: "Come funziona la verifica delle recensioni?",
-      a: "Per scrivere serve un codice personale, che mando dopo circa 1 mese solo a chi ha ricevuto un programma da me o a chi ho aiutato di persona con l'allenamento."
+      a: "Per scrivere serve un codice personale, che mando dopo circa 1 mese solo a chi ha ricevuto un programma da me o a chi ho aiutato io con l'allenamento."
     }
   ]
 };
