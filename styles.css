@@ -45,6 +45,8 @@ button { cursor: pointer; }
 /* Apertura */
 .hero { padding-block: 12px 0; display: grid; gap: 28px; }
 .lead { margin-top: 18px; font-size: 1.12rem; max-width: 32em; }
+.price { text-wrap: balance; margin-top: 12px; font-size: 1.12rem; font-weight: 700; }
+.small { margin-top: 10px; font-size: 1rem; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 24px; }
 .hero-photo { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; object-position: 50% 14%; }
 
@@ -60,10 +62,18 @@ button { cursor: pointer; }
 .about p { font-size: 1.12rem; max-width: 34em; }
 .about .note { margin-top: 16px; font-size: 0.98rem; color: #c9cfbd; }
 
+/* Fa per te se */
+.fit { background: var(--rubber); display: grid; gap: 22px; }
+.fit ul { list-style: none; margin: 0; padding: 0; }
+.fit li { padding: 16px 0; border-top: 2px solid var(--ink); font-size: clamp(1.2rem, 5vw, 1.55rem); line-height: 1.3; font-weight: 600; text-wrap: balance; }
+
 /* Cosa ricevi */
 .get { background: var(--white); display: grid; gap: 28px; }
 .get-item { padding: 20px 0; border-top: 2px solid var(--ink); }
 .get-item p { margin-top: 6px; max-width: 36em; }
+
+.guarantee { margin-top: 12px; padding: 22px 20px; border-radius: 4px; background: var(--green); color: var(--white); }
+.guarantee p { margin-top: 6px; max-width: 34em; }
 
 /* Come funziona */
 .steps { display: grid; gap: 30px; }
@@ -169,7 +179,7 @@ dialog form > input + label, dialog fieldset + label { margin-top: 18px; }
   .hero-text { padding-bottom: 96px; }
   .hero-frame { margin: 0; }
   .hero-photo { aspect-ratio: 4 / 5; max-height: 640px; }
-  .about, .get, .steps { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 56px; }
+  .about, .fit, .get, .steps { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 56px; }
   .steps ol { grid-template-columns: 1fr 1fr; gap: 36px 40px; }
   .btn:hover { background: #2c3621; }
   dialog { margin: auto; border-radius: 8px; }

@@ -86,6 +86,9 @@
     $("brandName").textContent = CONFIG.brandName || "Training System";
     if (OFFER.headline) $("offerHeadline").textContent = OFFER.headline;
     $("offerSubheadline").textContent = OFFER.subheadline || "";
+    $("priceLine").textContent = OFFER.priceLine || "";
+    $("reassurance").textContent = OFFER.reassurance || "";
+    (CONFIG.fit || []).forEach((line) => $("fitList").append(el("li", "", line)));
     $("dockPrice").textContent = OFFER.price || "";
     const about = CONFIG.about || {};
     $("aboutPhoto").src = about.photo || "./foto.jpg";
@@ -98,6 +101,11 @@
       item.append(el("h3", "", d.title), el("p", "", d.description));
       $("deliverablesList").append(item);
     });
+    if (CONFIG.guarantee) {
+      const box = el("div", "guarantee");
+      box.append(el("h3", "", CONFIG.guarantee.title), el("p", "", CONFIG.guarantee.text));
+      $("deliverablesList").append(box);
+    }
     (CONFIG.faqs || []).forEach((f) => {
       const d = el("details");
       d.append(el("summary", "", f.q), el("p", "", f.a));

@@ -9,9 +9,11 @@ window.APP_CONFIG = {
   // Offerta principale
   offer: {
     price: "40 €",
-    headline: "Il tuo programma di palestra, scritto su di te.",
+    headline: "Smetti di improvvisare in palestra.",
     subheadline:
-      "Lo preparo io sui dati che mi mandi. Dura 6–12 mesi e lo paghi una volta sola: 40 €."
+      "Ti scrivo un programma per i prossimi 6⁠–⁠12 mesi, sui tuoi giorni e sull'attrezzatura che hai.",
+    priceLine: "40 € una volta sola: meno di 7 € al mese.",
+    reassurance: "Scrivermi non ti impegna a niente."
   },
 
   // Chi sei: foto in apertura e testo subito sotto
@@ -27,20 +29,30 @@ window.APP_CONFIG = {
   // Cosa include l'offerta
   deliverables: [
     {
-      title: "Programmazione 6–12 mesi su misura",
-      description:
-        "Costruita su livello reale, giorni a disposizione, attrezzatura e punti carenti. Progressioni pianificate sul medio-lungo periodo, non una scheda da buttare dopo 4 settimane."
+      title: "Sai sempre cosa fare",
+      description: "Esercizi, serie e recuperi scelti sul tuo livello e sui tuoi giorni, con un piano che copre 6–12 mesi."
     },
     {
-      title: "Linee guida operative",
-      description:
-        "Indicazioni chiare su gestione dei carichi, intensità, volume, recuperi e quando fare scarico o adattare una seduta se cambia la tua settimana."
+      title: "Sai quando aumentare i pesi",
+      description: "E quando rallentare, o cosa cambiare se salti una settimana."
     },
     {
-      title: "Contenuti educativi inclusi",
-      description:
-        "I principi dietro ogni scelta del programma: così capisci cosa stai facendo, eviti errori comuni e impari a gestire il tuo allenamento con autonomia."
+      title: "Capisci il perché",
+      description: "Ti spiego ogni scelta, così finito il programma sai andare avanti da solo."
     }
+  ],
+
+  // Promessa ai clienti: va mantenuta
+  guarantee: {
+    title: "Se qualcosa non va, te lo sistemo",
+    text: "Gratis, entro 30 giorni dalla consegna. Mi scrivi in chat e cambio quello che non funziona."
+  },
+
+  // "Fa per te se..."
+  fit: [
+    "Ti alleni da un po' ma non vedi progressi.",
+    "Cambi scheda ogni mese e riparti sempre da capo.",
+    "Riprendi dopo uno stop e non sai da dove cominciare."
   ],
 
   // Sistema recensioni verificate (Cloudflare Workers + D1 · 0 €/mese, nessuna pausa)
@@ -60,6 +72,10 @@ window.APP_CONFIG = {
     {
       q: "Va bene anche se mi alleno a casa o parto da zero?",
       a: "Sì. Il programma si adatta esattamente a ciò che hai a disposizione (palestra completa, home gym o corpo libero) e al tuo punto di partenza."
+    },
+    {
+      q: "E se il programma non va bene per me?",
+      a: "Mi scrivi in chat e lo sistemo gratis, entro 30 giorni dalla consegna."
     },
     {
       q: "Posso farti domande dopo aver ricevuto il programma?",
