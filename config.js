@@ -20,7 +20,7 @@ window.APP_CONFIG = {
     photoAlt: "Flavio in palestra, allo specchio",
     title: "Chi ti scrive il programma",
     text:
-      "Sono Flavio, mi alleno da 6 anni e finora ho seguito 3 persone. Il programma lo costruisco io sui dati che mi mandi, e ti spiego il perché di ogni scelta, così impari a gestirti da solo.",
+      "Sono Flavio e mi alleno da 6 anni. Il programma lo costruisco io sui dati che mi mandi, e ti spiego il perché di ogni scelta, così impari a gestirti da solo. Seguo poche persone alla volta, quindi in chat ti rispondo io.",
     note: "Non sono un medico né un fisioterapista: se hai un infortunio o una patologia, senti prima loro."
   },
 
