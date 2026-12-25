@@ -1,10 +1,10 @@
-const CACHE_NAME = "coaching-miniapp-v23";
+const CACHE_NAME = "coaching-miniapp-v24";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=23",
-  "./config.js?v=23",
-  "./app.js?v=23",
+  "./styles.css?v=24",
+  "./config.js?v=24",
+  "./app.js?v=24",
   "./manifest.webmanifest",
   "./icon.svg",
   "./foto.jpg"

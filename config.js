@@ -38,7 +38,7 @@ window.APP_CONFIG = {
     photoAlt: "Flavio in palestra, allo specchio",
     title: "Chi ti scrive il programma",
     text:
-      "Sono Flavio e mi alleno da 6 anni. Il programma lo costruisco io sui dati che mi mandi, e ti spiego il perché di ogni scelta, così impari a gestirti da solo. Seguo poche persone alla volta, quindi in chat ti rispondo io.",
+      "Sono Flavio, mi alleno da 6 anni e ho perso più di 20 kg. So che ci vuole tempo, e che la voglia da sola non basta.\n\nSe sei in sovrappeso o pensi di non farcela, non devi rimetterti in forma prima di cominciare. Il programma parte da dove sei adesso, con quello che riesci a fare oggi.\n\nLo costruisco io sui dati che mi mandi e ti spiego il perché di ogni scelta. Seguo poche persone alla volta, quindi in chat ti rispondo io.",
     note: "Non sono un medico né un fisioterapista: se hai un infortunio o una patologia, senti prima loro."
   },
 
@@ -70,6 +70,7 @@ window.APP_CONFIG = {
 
   // "Fa per te se..."
   fit: [
+    "Sei in sovrappeso e pensi che la palestra non faccia per te.",
     "Ti alleni da un po' ma non vedi progressi.",
     "Cambi scheda ogni mese e riparti sempre da capo.",
     "Riprendi dopo uno stop e non sai da dove cominciare.",
