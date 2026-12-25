@@ -9,7 +9,7 @@ window.APP_CONFIG = {
   // Offerta principale
   offer: {
     price: "40 €",
-    headline: "Smetti di improvvisare in palestra.",
+    headline: "Smetti di allenarti a caso.",
     subheadline:
       "Ti scrivo un programma per i prossimi 6⁠–⁠12 mesi, sui tuoi giorni e sull'attrezzatura che hai.",
     priceLine: "40 € una volta sola: meno di 7 € al mese.",
@@ -52,7 +52,8 @@ window.APP_CONFIG = {
   fit: [
     "Ti alleni da un po' ma non vedi progressi.",
     "Cambi scheda ogni mese e riparti sempre da capo.",
-    "Riprendi dopo uno stop e non sai da dove cominciare."
+    "Riprendi dopo uno stop e non sai da dove cominciare.",
+    "Vuoi allenarti a casa e non sai come organizzarti."
   ],
 
   // Sistema recensioni verificate (Cloudflare Workers + D1 · 0 €/mese, nessuna pausa)

@@ -75,6 +75,21 @@ button { cursor: pointer; }
 .guarantee { margin-top: 12px; padding: 22px 20px; border-radius: 4px; background: var(--green); color: var(--white); }
 .guarantee p { margin-top: 6px; max-width: 34em; }
 
+/* Com'è fatto: il foglio del programma */
+.sample { background: var(--rubber); display: grid; gap: 28px; }
+.sample-intro { margin-top: 14px; max-width: 32em; }
+.sheet { padding: 24px 20px 26px; background: var(--white); border-radius: 4px; }
+.sheet h3:not(:first-child) { margin-top: 32px; }
+.sheet-note { margin-top: 10px; max-width: 36em; }
+.phases { list-style: none; margin-top: 14px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.phases li { padding: 12px 10px; font-weight: 700; background: var(--red); color: var(--white); }
+.phases li:nth-child(2) { background: var(--blue); }
+.phases li:nth-child(3) { background: var(--yellow); color: var(--ink); }
+.sheet dl { margin: 14px 0 0; border-bottom: 1px solid var(--line); }
+.sheet dl div { display: grid; grid-template-columns: minmax(0, 7.2em) minmax(0, 1fr); gap: 14px; padding: 13px 0; border-top: 1px solid var(--line); }
+.sheet dt { font-weight: 700; line-height: 1.4; }
+.sheet dd { margin: 0; line-height: 1.45; }
+
 /* Come funziona */
 .steps { display: grid; gap: 30px; }
 .steps ol { list-style: none; padding: 0; counter-reset: s; display: grid; gap: 24px; }
@@ -179,7 +194,7 @@ dialog form > input + label, dialog fieldset + label { margin-top: 18px; }
   .hero-text { padding-bottom: 96px; }
   .hero-frame { margin: 0; }
   .hero-photo { aspect-ratio: 4 / 5; max-height: 640px; }
-  .about, .fit, .get, .steps { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 56px; }
+  .about, .fit, .get, .sample, .steps { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 56px; }
   .steps ol { grid-template-columns: 1fr 1fr; gap: 36px 40px; }
   .btn:hover { background: #2c3621; }
   dialog { margin: auto; border-radius: 8px; }

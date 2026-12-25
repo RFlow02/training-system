@@ -1,4 +1,4 @@
-const CACHE_NAME = "coaching-miniapp-v17";
+const CACHE_NAME = "coaching-miniapp-v18";
 const ASSETS = [
   "./",
   "./index.html",
