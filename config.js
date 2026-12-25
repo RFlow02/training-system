@@ -37,6 +37,10 @@ window.APP_CONFIG = {
       description: "E quando rallentare, o cosa cambiare se salti una settimana."
     },
     {
+      title: "Ti correggo l'esecuzione",
+      description: "Mi mandi i video degli esercizi e ti dico cosa correggere, per 30 giorni dalla consegna."
+    },
+    {
       title: "Capisci il perché",
       description: "Ti spiego ogni scelta, così finito il programma sai andare avanti da solo."
     }
