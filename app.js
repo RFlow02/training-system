@@ -38,7 +38,8 @@
       ["Corpo libero / Sbarra", "Corpo libero e sbarra", "Libero"] ] }
   ];
 
-  const state = { goal: "", level: "", days: "", horizon: "", equipment: "", notes: "" };
+  const state = { goal: "", level: "", days: "", horizon: "", equipment: "", version: "", notes: "" };
+  const VERSIONS = CONFIG.versions || [];
   let reviewCode = null;
   let stars = 5;
 
@@ -68,6 +69,7 @@
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}");
       FIELDS.forEach((f) => { if (f.options.some((o) => o[0] === saved[f.key])) state[f.key] = saved[f.key]; });
+      if (VERSIONS.some((v) => v.name === saved.version)) state.version = saved.version;
       if (typeof saved.notes === "string") state.notes = saved.notes;
     } catch (_) {}
   }
@@ -111,6 +113,31 @@
       d.append(el("summary", "", f.q), el("p", "", f.a));
       $("faqList").append(d);
     });
+  }
+
+  /* Le due versioni: si scelgono dalle schede o dal profilo */
+  function buildVersions() {
+    VERSIONS.forEach((v) => {
+      const card = el("article", "version");
+      const list = el("ul");
+      v.items.forEach((i) => list.append(el("li", "", i)));
+      const pick = el("button", "btn", `Scelgo ${v.name}`);
+      pick.type = "button";
+      pick.addEventListener("click", () => { setVersion(v.name); $("profilo").scrollIntoView({ block: "start" }); });
+      card.append(el("h3", "", v.name), el("p", "version-price", v.price), el("p", "", v.text), list, pick);
+      $("versionList").append(card);
+
+      const b = el("button", "option", `${v.name}, ${v.price}`);
+      b.type = "button";
+      b.dataset.value = v.name;
+      b.addEventListener("click", () => setVersion(state.version === v.name ? "" : v.name));
+      $("versionOptions").append(b);
+    });
+  }
+  function setVersion(name) {
+    state.version = name;
+    saveDraft();
+    sync();
   }
 
   /* Bilanciere e domande */
@@ -183,8 +210,10 @@
   const missing = () => FIELDS.filter((f) => !state[f.key]);
 
   function buildMessage() {
-    const lines = [`Ciao, vorrei informazioni per il programma personalizzato (${OFFER.price || "40 €"}, 6–12 mesi).`, ""];
+    const lines = ["Ciao, vorrei informazioni per il programma personalizzato.", ""];
     FIELDS.forEach((f) => lines.push(`${f.label}: ${state[f.key] || "da scegliere"}`));
+    const v = VERSIONS.find((x) => x.name === state.version);
+    lines.push(`Versione: ${v ? `${v.name} (${v.price})` : "da decidere"}`);
     if (state.notes.trim()) lines.push(`Note: ${state.notes.trim()}`);
     return lines.join("\n");
   }
@@ -197,6 +226,7 @@
       plate.setAttribute("aria-label", option ? `${f.label}: ${option[1]}. Cambia` : `${f.label}: da scegliere`);
       $(`field-${f.key}`).querySelectorAll(".option").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === state[f.key])));
     });
+    $("versionOptions").querySelectorAll(".option").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === state.version)));
     const left = missing().length;
     $("bar").classList.toggle("full", left === 0);
     $("formFeedback").textContent = left === 0 ? "Bilanciere pieno. Ora puoi scrivermi." : left === 5 ? "Bilanciere vuoto: parti dall'obiettivo." : left === 1 ? "Manca un disco." : `Mancano ${left} dischi.`;
@@ -363,6 +393,7 @@
   loadDraft();
   renderConfig();
   buildFields();
+  buildVersions();
   buildStars();
   $("notesInput").value = state.notes;
   sync();
@@ -371,7 +402,7 @@
   initDock();
   initPwa();
 
-  const quick = dmUrl(`Ciao, vorrei informazioni sul programma personalizzato da ${OFFER.price || "40 €"}.`);
+  const quick = dmUrl("Ciao, vorrei informazioni sul programma personalizzato.");
   $("quickDmBtn").href = quick;
   $("quickDmBtn").target = "_blank";
   $("quickDmBtn").rel = "noopener";

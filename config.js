@@ -8,13 +8,29 @@ window.APP_CONFIG = {
 
   // Offerta principale
   offer: {
-    price: "40 €",
+    price: "35 o 49 €",
     headline: "Smetti di allenarti a caso.",
     subheadline:
       "Ti scrivo un programma per i prossimi 6⁠–⁠12 mesi, sui tuoi giorni e sull'attrezzatura che hai.",
-    priceLine: "40 € una volta sola: meno di 7 € al mese.",
+    priceLine: "35 € il programma, 49 € se ti seguo anche in chat. Paghi una volta sola.",
     reassurance: "Scrivermi non ti impegna a niente."
   },
+
+  // Le due versioni: prezzi e contenuti vanno tenuti uguali anche nella bio e nei messaggi
+  versions: [
+    {
+      name: "Base",
+      price: "35 €",
+      text: "Ricevi il programma e vai avanti da solo.",
+      items: ["Programma su misura per 6⁠–⁠12 mesi", "Spazio per segnare i pesi", "Consigli scritti per te", "Correzioni gratis per 30 giorni se qualcosa non va"]
+    },
+    {
+      name: "Completa",
+      price: "49 €",
+      text: "Per i primi 30 giorni ti seguo in chat.",
+      items: ["Tutto quello che c'è nella Base", "30 giorni di domande in chat", "Revisione dei video dei tuoi esercizi"]
+    }
+  ],
 
   // Chi sei: foto in apertura e testo subito sotto
   about: {
@@ -38,7 +54,7 @@ window.APP_CONFIG = {
     },
     {
       title: "Ti correggo l'esecuzione",
-      description: "Mi mandi i video degli esercizi e ti dico cosa correggere, per 30 giorni dalla consegna."
+      description: "Con la versione Completa mi mandi i video degli esercizi e ti dico cosa correggere, per 30 giorni dalla consegna."
     },
     {
       title: "Capisci il perché",
@@ -49,7 +65,7 @@ window.APP_CONFIG = {
   // Promessa ai clienti: va mantenuta
   guarantee: {
     title: "Se qualcosa non va, te lo sistemo",
-    text: "Gratis, entro 30 giorni dalla consegna. Mi scrivi in chat e cambio quello che non funziona."
+    text: "Gratis, entro 30 giorni dalla consegna. Mi scrivi in chat e cambio quello che non funziona. Vale per tutte e due le versioni."
   },
 
   // "Fa per te se..."
@@ -84,7 +100,7 @@ window.APP_CONFIG = {
     },
     {
       q: "Posso farti domande dopo aver ricevuto il programma?",
-      a: "Sì, le domande in chat su Telegram sono incluse per 30 giorni dalla consegna."
+      a: "Sì, con la versione Completa: per 30 giorni dalla consegna rispondo in chat e guardo i video dei tuoi esercizi. Con la Base, se qualcosa nel programma non va, lo sistemo gratis nello stesso periodo."
     },
     {
       q: "Come funziona la verifica delle recensioni?",

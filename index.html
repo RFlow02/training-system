@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Training System: programmi di palestra su misura</title>
-  <meta name="description" content="Programma di palestra su misura per 6–12 mesi, 40 € una volta sola. Scegli obiettivo, livello e giorni, poi scrivimi su Telegram." />
+  <meta name="description" content="Programma di palestra su misura per 6–12 mesi: 35 € il programma, 49 € con domande in chat e revisione dei video. Paghi una volta sola." />
   <meta name="theme-color" content="#c6d872" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=23" />
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
 </head>
 <body>
@@ -76,6 +76,11 @@
       </div>
     </section>
 
+    <section class="versions" id="versioni">
+      <h2>Scegli la versione</h2>
+      <div class="version-list" id="versionList"></div>
+    </section>
+
     <section class="reviews">
       <h2>Chi ho già aiutato</h2>
       <div id="reviewsList"></div>
@@ -91,7 +96,7 @@
         <li><h3>Carichi il profilo</h3><p>Cinque scelte qui sotto, meno di un minuto.</p></li>
         <li><h3>Mi scrivi su Telegram</h3><p>Il messaggio è già pronto. Definiamo in chat gli ultimi dettagli.</p></li>
         <li><h3>Ricevi il programma</h3><p>Entro 5 giorni da quando ho il pagamento e tutte le informazioni, con le linee guida e il perché di ogni scelta.</p></li>
-        <li><h3>Mi fai domande</h3><p>In chat, per 30 giorni dalla consegna. Puoi mandarmi anche i video degli esercizi.</p></li>
+        <li><h3>Mi fai domande</h3><p>Con la versione Completa, in chat per 30 giorni dalla consegna. Puoi mandarmi anche i video degli esercizi.</p></li>
       </ol>
     </section>
 
@@ -108,6 +113,10 @@
 
       <form id="profileForm" novalidate>
         <div id="fields"></div>
+        <fieldset class="field" id="field-version" style="--c:var(--ink);--t:#fff">
+          <legend>Quale versione? <span>(puoi decidere anche dopo)</span></legend>
+          <div class="options" id="versionOptions"></div>
+        </fieldset>
         <div class="field">
           <label for="notesInput">Altro che devo sapere <span>(facoltativo)</span></label>
           <textarea id="notesInput" rows="3" maxlength="300" placeholder="Es. quanto tempo hai per seduta, cosa vuoi migliorare, esercizi che non puoi fare"></textarea>
@@ -169,7 +178,7 @@
     </form>
   </dialog>
 
-  <script src="./config.js"></script>
-  <script src="./app.js"></script>
+  <script src="./config.js?v=23"></script>
+  <script src="./app.js?v=23"></script>
 </body>
 </html>

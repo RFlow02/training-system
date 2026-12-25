@@ -86,6 +86,17 @@ button { cursor: pointer; }
 .sheet dt { font-weight: 700; line-height: 1.4; }
 .sheet dd { margin: 0; line-height: 1.45; }
 
+/* Le due versioni */
+.versions { background: var(--white); display: grid; gap: 28px; }
+.version-list { display: grid; gap: 16px; }
+.version { display: flex; flex-direction: column; align-items: flex-start; padding: 24px 20px; border: 2px solid var(--ink); border-radius: 4px; }
+.version:last-child { background: var(--wall); }
+.version-price { margin: 6px 0 8px; font-size: 2.3rem; line-height: 1.1; font-weight: 800; font-stretch: 118%; }
+.version ul { margin: 16px 0 24px; padding: 0; list-style: none; width: 100%; }
+.version li { padding: 10px 0; border-top: 1px solid var(--line); line-height: 1.4; }
+.version .btn { margin-top: auto; }
+@media (min-width: 760px) { .version-list { grid-template-columns: 1fr 1fr; } }
+
 /* Come funziona */
 .steps { display: grid; gap: 30px; }
 .steps ol { list-style: none; padding: 0; counter-reset: s; display: grid; gap: 24px; }
@@ -113,7 +124,7 @@ button { cursor: pointer; }
 
 .field { margin: 34px 0 0; padding: 0; border: 0; scroll-margin-top: 214px; }
 .field legend, .field label { padding: 0; font-size: 1.12rem; font-weight: 700; }
-.field label span, dialog label span { font-weight: 400; }
+.field legend span, .field label span, dialog label span { font-weight: 400; }
 .field.is-missing legend::after { content: " (manca)"; color: #a81a10; }
 .options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .option { min-height: 48px; padding: 10px 16px; border: 2px solid var(--ink); border-radius: 4px; background: var(--white); font-weight: 600; }
