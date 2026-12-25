@@ -64,7 +64,7 @@ window.APP_CONFIG = {
   faqs: [
     {
       q: "Perché un piano da 6–12 mesi invece della classica scheda mensile?",
-      a: "I risultati seri richiedono continuità e progressione misurabile. Un orizzonte di 6–12 mesi permette di strutturare fasi coerenti invece di cambiare esercizi a caso ogni mese."
+      a: "I risultati seri richiedono continuità e progressione misurabile. Un orizzonte di 6–12 mesi ti lascia il tempo di migliorare sugli stessi esercizi invece di cambiarli a caso ogni mese."
     },
     {
       q: "È davvero personalizzato o è un PDF uguale per tutti?",
