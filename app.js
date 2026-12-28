@@ -134,6 +134,21 @@
       $("versionOptions").append(b);
     });
   }
+  /* Check scheda: salta il profilo e apre la chat con le domande già scritte */
+  function buildCheck() {
+    const c = CONFIG.check;
+    if (!c) { $("check").hidden = true; return; }
+    $("checkTitle").textContent = c.title;
+    $("checkText").textContent = c.text;
+    $("checkName").textContent = c.name;
+    $("checkPrice").textContent = c.price;
+    (c.items || []).forEach((i) => $("checkList").append(el("li", "", i)));
+    $("checkCredit").textContent = c.credit || "";
+    $("checkBtn").textContent = c.button;
+    const url = dmUrl(c.message);
+    $("checkBtn").href = url;
+    $("checkBtn").addEventListener("click", (e) => openDm(e, url));
+  }
   function setVersion(name) {
     state.version = name;
     saveDraft();
@@ -394,6 +409,7 @@
   renderConfig();
   buildFields();
   buildVersions();
+  buildCheck();
   buildStars();
   $("notesInput").value = state.notes;
   sync();

@@ -98,6 +98,13 @@ button { cursor: pointer; }
 .version .btn { margin-top: auto; }
 @media (min-width: 760px) { .version-list { grid-template-columns: 1fr 1fr; } }
 
+/* Scheda sistemata: stessa scheda bordata di Base e Completa */
+.check { background: var(--rubber); display: grid; gap: 28px; }
+.check-text { margin-top: 14px; font-size: 1.12rem; max-width: 32em; }
+.check .version { background: var(--white); }
+.check .version ul { margin-bottom: 0; border-bottom: 1px solid var(--line); }
+.check-credit { margin: 16px 0 24px; }
+
 /* Come funziona */
 .steps { display: grid; gap: 30px; }
 .steps ol { list-style: none; padding: 0; counter-reset: s; display: grid; gap: 24px; }
@@ -202,7 +209,7 @@ dialog form > input + label, dialog fieldset + label { margin-top: 18px; }
   .hero-text { padding-bottom: 96px; }
   .hero-frame { margin: 0; }
   .hero-photo { aspect-ratio: 4 / 5; max-height: 640px; }
-  .about, .fit, .get, .sample, .steps { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 56px; }
+  .about, .fit, .get, .sample, .check, .steps { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 56px; }
   .steps ol { grid-template-columns: 1fr 1fr; gap: 36px 40px; }
   .btn:hover { background: #2c3621; }
   dialog { margin: auto; border-radius: 8px; }

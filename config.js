@@ -32,6 +32,23 @@ window.APP_CONFIG = {
     }
   ],
 
+  // Scheda sistemata: per chi si allena già e non vuole ancora un programma nuovo
+  check: {
+    title: "Hai già una scheda?",
+    name: "Scheda sistemata",
+    price: "9 €",
+    text: "Mandami quella che usi: te la sistemo tutta e ti spiego cosa ho cambiato.",
+    items: [
+      "La tua scheda corretta, pronta da usare",
+      "Il perché di ogni modifica",
+      "Consegna entro 48 ore da quando ho pagamento, scheda e risposte"
+    ],
+    credit: "Vale per la scheda che usi adesso. Se poi vuoi il programma da 6⁠–⁠12 mesi, i 9 € te li scalo.",
+    button: "Sistemami la scheda",
+    message:
+      "Ciao, vorrei farmi sistemare la scheda (9 €).\n\nDa quanto mi alleno: \nObiettivo: \nQuanto recupero tra le serie: \nA fine serie, quante ripetizioni riuscirei ancora a fare: \nEsercizi in cui il peso è fermo: \nDolori o infortuni: \n\nLa scheda te la mando qui sotto."
+  },
+
   // Chi sei: foto in apertura e testo subito sotto
   about: {
     photo: "./foto.jpg",
