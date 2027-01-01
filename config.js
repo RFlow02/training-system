@@ -113,6 +113,10 @@ window.APP_CONFIG = {
       a: "Sì. Il programma si adatta esattamente a ciò che hai a disposizione (palestra completa, home gym o corpo libero) e al tuo punto di partenza."
     },
     {
+      q: "Come si paga?",
+      a: "Con PayPal o bonifico, una volta sola. Prima ne parliamo in chat, poi ti mando i dati per pagare."
+    },
+    {
       q: "E se il programma non va bene per me?",
       a: "Mi scrivi in chat e lo sistemo gratis, entro 30 giorni dalla consegna."
     },

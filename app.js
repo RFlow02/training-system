@@ -44,8 +44,10 @@
   let stars = 5;
 
   /* Telegram */
-  const tg = (window.Telegram && window.Telegram.WebApp) || null;
+  // Lo script di Telegram arriva dopo questo file: si collega appena è pronto, senza bloccare la pagina
+  let tg = null;
   function initTelegram() {
+    tg = (window.Telegram && window.Telegram.WebApp) || null;
     if (!tg) return;
     try {
       tg.ready();
@@ -404,7 +406,8 @@
   }
   const setOnline = () => { $("offlineBadge").hidden = navigator.onLine; };
 
-  initTelegram();
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", initTelegram);
+  else initTelegram();
   loadDraft();
   renderConfig();
   buildFields();
